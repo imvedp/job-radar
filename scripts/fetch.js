@@ -1,71 +1,161 @@
-// Daily job fetcher — Node 20+, zero dependencies. Writes data/jobs.json
+// Daily fetcher — Node 18+, zero dependencies, zero cost (free public APIs + RSS, no keys).
+// Writes data/jobs.json (job posts + hiring news) and data/feeds.json (AI blogs, career and property news).
 const fs = require('fs');
-const OUT = 'data/jobs.json';
-const KEEP_DAYS = 30;
+const JOBS_OUT = 'data/jobs.json';
+const FEEDS_OUT = 'data/feeds.json';
+const KEEP_DAYS = 100; // enough for the "last 3 months" filter
 
 // ---- Edit your profile here ----
-const SKILLS = ['react', 'react native', 'javascript', 'node', 'typescript', 'frontend', 'front-end', 'front end',
-  'mobile', 'ios', 'android', 'full stack', 'fullstack', 'engineering manager', 'tech lead', 'ai', 'llm', 'genai', 'cloud', 'devops', 'azure'];
+// A remote post is kept when its title/tags hit one of these (classification for the UI happens in index.html).
+const SKILLS = ['react', 'react native', 'javascript', 'node', 'nodejs', 'typescript', 'frontend', 'front-end', 'front end',
+  'mobile', 'ios', 'android', 'full stack', 'fullstack', 'engineering manager', 'tech lead', 'ai', 'llm', 'genai',
+  'gen ai', 'generative', 'machine learning', 'ml', 'nlp', 'chatgpt', 'openai', 'claude', 'prompt', 'prompt engineer',
+  'prompt engineering', 'ai trainer', 'rlhf', 'data annotation', 'python', 'cloud', 'devops', 'azure', 'aws',
+  'tech support', 'technical support', 'it support', 'helpdesk', 'help desk', 'service desk', 'desktop support',
+  'support engineer', 'application support', 'customer support', 'customer success', 'qa', 'test automation',
+  'weekend', 'part-time', 'part time', 'freelance', 'contract'];
 
-// Government / bank / PSU — via Google News RSS (free, no API key)
+// Government / bank / PSU — Google News RSS (free, no key)
 const GOVT = [
   'lateral entry recruitment', 'SBI specialist officer recruitment', 'bank IT officer recruitment',
   'RBI recruitment IT specialist', 'NIC scientist recruitment', 'C-DAC recruitment', 'NIELIT recruitment',
   'BPSC TRE computer teacher', 'KVS PGT computer science', 'PSU recruitment experienced IT manager',
   'ISRO DRDO recruitment computer science', 'Digital India Corporation recruitment', 'NHAI IT consultant recruitment',
 ];
-// MNC / market hiring news
+// Hiring / market news
 const MNC = ['AI engineer hiring India', 'TCS Accenture Infosys new AI roles', 'engineering manager hiring India',
-  'React Native developer hiring India', 'GCC India hiring frontend'];
+  'React Native developer hiring India', 'GCC India hiring frontend', 'prompt engineer hiring', 'AI trainer jobs remote',
+  'remote tech support jobs India', 'work from home IT jobs India', 'weekend part time remote jobs India',
+  'global companies hiring remote India', 'AI jobs salary India'];
 
-const gnews = q => `https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:14d')}&hl=en-IN&gl=IN&ceid=IN:en`;
+// Non-job feeds -> data/feeds.json  [group, query or {rss}]
+const FEEDS = [
+  // AI docs / blogs / research — keep you current
+  ['ai-blog', { rss: 'https://openai.com/news/rss.xml', source: 'OpenAI' }],
+  ['ai-blog', { rss: 'https://blog.google/technology/ai/rss/', source: 'Google AI' }],
+  ['ai-blog', { rss: 'https://huggingface.co/blog/feed.xml', source: 'Hugging Face' }],
+  ['ai-blog', { rss: 'https://blogs.microsoft.com/ai/feed/', source: 'Microsoft AI' }],
+  ['ai-blog', 'Anthropic Claude'], ['ai-blog', 'AI agents developers'], ['ai-blog', 'new AI model launch'],
+  // Career safety signals
+  ['career', 'IT layoffs India'], ['career', 'skills in demand tech jobs'], ['career', 'AI replacing jobs IT India'],
+  ['career', 'IT hiring trends India'], ['career', 'remote work policy India IT'],
+  // Property — Delhi
+  ['delhi', 'DDA housing scheme'], ['delhi', 'Delhi master plan 2041'], ['delhi', 'DDA land pooling'],
+  ['delhi', 'DDA commercial property auction'],
+  // Property — NCR
+  ['ncr', 'Greater Faridabad property'], ['ncr', 'Faridabad property rates'], ['ncr', 'Ghaziabad property GDA scheme'],
+  ['ncr', 'Noida authority plot scheme'], ['ncr', 'YEIDA plot scheme'], ['ncr', 'Jewar airport property'],
+  ['ncr', 'HSVP plot scheme'], ['ncr', 'Dwarka Expressway property'], ['ncr', 'Bhutani Infra'],
+  ['ncr', 'Noida commercial property'], ['ncr', 'Delhi NCR property prices'], ['ncr', 'circle rate Noida Ghaziabad Faridabad'],
+  // Property — govt schemes / auctions
+  ['scheme', 'PMAY urban 2.0'], ['scheme', 'housing scheme lottery Delhi NCR'], ['scheme', 'bank e-auction property'],
+  ['scheme', 'UP Awas Vikas Parishad scheme'],
+  // Property — Bihar
+  ['bihar', 'Patna property'], ['bihar', 'Rajgir land'], ['bihar', 'Nalanda land'], ['bihar', 'Nawada land'],
+  ['bihar', 'Bihar land survey registry'], ['bihar', 'Bihar agricultural land'],
+  // Property — Vrindavan
+  ['vrindavan', 'Vrindavan property'], ['vrindavan', 'Banke Bihari corridor'], ['vrindavan', 'Mathura Vrindavan development'],
+];
+
+const gnews = (q, d = 30) => `https://news.google.com/rss/search?q=${encodeURIComponent(q + ` when:${d}d`)}&hl=en-IN&gl=IN&ceid=IN:en`;
 const clean = s => (s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '')
-  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
 const tag = (x, t) => clean((x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [])[1]);
-const get = async url => fetch(url, { headers: { 'User-Agent': 'job-radar/1.0' } });
+const atomLink = x => (x.match(/<link[^>]*href="([^"]+)"/) || [])[1];
+const get = url => fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (job-radar; personal use)' }, signal: AbortSignal.timeout(30000) });
+const iso = v => { if (v == null || v === '') return new Date().toISOString();
+  const n = Number(v); const d = Number.isFinite(n) ? new Date(n < 1e12 ? n * 1000 : n) : new Date(v);
+  return isNaN(d) ? new Date().toISOString() : d.toISOString(); };
+const arr = v => Array.isArray(v) ? v.map(String) : typeof v === 'string' && v ? v.split(',').map(s => s.trim()) : [];
+const money = (min, max, cur = '') => (min || max) ? `${cur ? cur + ' ' : ''}${[min, max].filter(Boolean).map(Number).map(n => n.toLocaleString('en-US')).join('–')}` : '';
+const COUNTS = {};
+const count = (src, n) => { COUNTS[src] = (COUNTS[src] || 0) + n; };
 
-async function rss(q, category) {
-  try {
-    const xml = await (await get(gnews(q))).text();
-    return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => ({
-      title: tag(it, 'title'), link: tag(it, 'link'), source: tag(it, 'source') || 'News',
-      date: new Date(tag(it, 'pubDate') || Date.now()).toISOString(), category, query: q,
-    }));
-  } catch (e) { console.error('RSS fail:', q, e.message); return []; }
+async function rssItems(url, extra) {
+  const xml = await (await get(url)).text();
+  const blocks = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g), ...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(m => m[1]);
+  return blocks.map(it => ({
+    title: tag(it, 'title'), link: tag(it, 'link') || atomLink(it), source: tag(it, 'source') || extra.source || 'News',
+    date: iso(tag(it, 'pubDate') || tag(it, 'published') || tag(it, 'updated')), ...extra,
+  }));
+}
+async function rss(q, category, extra = {}) {
+  try { const r = await rssItems(gnews(q), { category, query: q, ...extra }); count('GoogleNews', r.length); return r; }
+  catch (e) { console.error('RSS fail:', q, e.message); return []; }
+}
+async function api(name, url, map) {
+  try { const r = map(await (await get(url)).json()).filter(j => j.title && j.link).map(j => ({ ...j, source: name, category: 'remote' }));
+    count(name, r.length); return r; }
+  catch (e) { console.error(`API fail (${name}):`, e.message); count(name, 0); return []; }
 }
 
-async function api(url, map) {
-  try { return map(await (await get(url)).json()).map(j => ({ ...j, category: 'remote' })); }
-  catch (e) { console.error('API fail:', url, e.message); return []; }
-}
+// ---- Free remote-job APIs (all worldwide-remote boards; location kept so the UI can show "India OK") ----
+const SOURCES = [
+  api('Remotive', 'https://remotive.com/api/remote-jobs?limit=1500', d => (d.jobs || []).map(j => ({
+    title: j.title, company: j.company_name, link: j.url, date: iso(j.publication_date), tags: [...arr(j.tags), j.category].filter(Boolean),
+    loc: j.candidate_required_location || '', type: j.job_type || '', salary: j.salary || '' }))),
+  api('RemoteOK', 'https://remoteok.com/api', d => (Array.isArray(d) ? d : []).filter(j => j.position).map(j => ({
+    title: j.position, company: j.company, link: j.url || j.apply_url, date: iso(j.date || j.epoch), tags: [], // RemoteOK tags are unreliable (every category on every post)
+    loc: j.location || 'Worldwide', type: '', salary: money(j.salary_min, j.salary_max, 'USD') }))),
+  api('Arbeitnow', 'https://www.arbeitnow.com/api/job-board-api', d => (d.data || []).filter(j => j.remote).map(j => ({
+    title: j.title, company: j.company_name, link: j.url, date: iso(j.created_at), tags: arr(j.tags),
+    loc: j.location || '', type: arr(j.job_types).join(', '), salary: '' }))),
+  ...[0, 20, 40, 60, 80].map(off => api('Himalayas', `https://himalayas.app/jobs/api?limit=20&offset=${off}`, d => (d.jobs || []).map(j => ({
+    title: j.title, company: j.companyName, link: j.applicationLink || j.guid, date: iso(j.pubDate), tags: arr(j.categories),
+    loc: arr(j.locationRestrictions).join(', ') || 'Worldwide', type: j.employmentType || '',
+    salary: money(j.minSalary, j.maxSalary, j.currency) })))),
+  ...['', '&tag=ai', '&tag=support', '&tag=react'].map(q => api('Jobicy', `https://jobicy.com/api/v2/remote-jobs?count=50${q}`, d => (d.jobs || []).map(j => ({
+    title: j.jobTitle, company: j.companyName, link: j.url, date: iso(j.pubDate), tags: [...arr(j.jobIndustry), j.jobLevel].filter(Boolean),
+    loc: j.jobGeo || '', type: arr(j.jobType).join(', '), salary: money(j.annualSalaryMin, j.annualSalaryMax, j.salaryCurrency) })))),
+  api('WorkingNomads', 'https://www.workingnomads.com/api/exposed_jobs/', d => (Array.isArray(d) ? d : []).map(j => ({
+    title: j.title, company: j.company_name, link: j.url, date: iso(j.pub_date), tags: [...arr(j.tags), j.category_name].filter(Boolean),
+    loc: j.location || '', type: '', salary: '' }))),
+  ...['remote-jobs', 'categories/remote-customer-support-jobs', 'categories/remote-programming-jobs', 'categories/remote-full-stack-programming-jobs']
+    .map(p => (async () => {
+      try {
+        const r = (await rssItems(`https://weworkremotely.com/${p}.rss`, {})).map(j => {
+          const [company, ...rest] = j.title.split(': ');
+          return { title: rest.join(': ') || j.title, company: rest.length ? company : '', link: j.link, date: j.date,
+            tags: [], loc: 'See post', type: '', salary: '', source: 'WeWorkRemotely', category: 'remote' };
+        });
+        count('WeWorkRemotely', r.length); return r;
+      } catch (e) { console.error('WWR fail:', p, e.message); return []; }
+    })()),
+];
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const matches = t => SKILLS.filter(s => new RegExp(`\\b${esc(s)}\\b`, 'i').test(t));
 
+const keyOf = j => `${j.title} ${j.company || ''}`.toLowerCase().replace(/[—–-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+function merge(file, key, fresh) {
+  const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8'))[key] || [] : [];
+  const cutoff = Date.now() - KEEP_DAYS * 864e5, now = new Date().toISOString(), seen = new Map();
+  for (const j of [...fresh, ...old]) { // fresh first so updated fields win
+    const k = keyOf(j);
+    if (new Date(j.date) > cutoff && !seen.has(k)) seen.set(k, { ...j, firstSeen: j.firstSeen || now });
+  }
+  // keep the earliest firstSeen for items seen before
+  for (const j of old) { const k = keyOf(j); if (seen.has(k) && j.firstSeen) seen.get(k).firstSeen = j.firstSeen; }
+  const items = [...seen.values()].sort((a, b) => new Date(b.date) - new Date(a.date));
+  fs.writeFileSync(file, JSON.stringify({ updated: now, sources: COUNTS, [key]: items }));
+  return items.length;
+}
+
 (async () => {
-  const batches = await Promise.all([
-    ...GOVT.map(q => rss(q, 'govt')),
-    ...MNC.map(q => rss(q, 'mnc')),
-    api('https://remotive.com/api/remote-jobs?category=software-dev&limit=200', d => d.jobs.map(j => ({
-      title: `${j.title} — ${j.company_name}`, link: j.url, date: j.publication_date, source: 'Remotive', tags: j.tags }))),
-    api('https://remoteok.com/api', d => d.filter(j => j.position).map(j => ({
-      title: `${j.position} — ${j.company}`, link: j.url, date: j.date, source: 'RemoteOK', tags: j.tags }))),
-    api('https://www.arbeitnow.com/api/job-board-api', d => d.data.filter(j => j.remote).map(j => ({
-      title: `${j.title} — ${j.company_name}`, link: j.url, date: new Date(j.created_at * 1000).toISOString(), source: 'Arbeitnow', tags: j.tags }))),
+  const [jobBatches, feedBatches] = await Promise.all([
+    Promise.all([...GOVT.map(q => rss(q, 'govt')), ...MNC.map(q => rss(q, 'mnc')), ...SOURCES]),
+    Promise.all(FEEDS.map(([group, q]) => typeof q === 'string' ? rss(q, 'feed', { group })
+      : rssItems(q.rss, { category: 'feed', group, source: q.source }).then(r => (count(q.source, r.length), r.slice(0, 30)))
+        .catch(e => (console.error('Feed fail:', q.rss, e.message), [])))),
   ]);
 
-  const fresh = batches.flat()
+  const fresh = jobBatches.flat()
     .filter(j => j.title && j.link)
-    .map(j => ({ ...j, match: matches(`${j.title} ${(j.tags || []).join(' ')}`) }))
+    .map(j => ({ ...j, match: matches(`${j.title} ${(j.tags || []).join(' ')} ${j.type || ''}`) }))
     .filter(j => j.category !== 'remote' || j.match.length); // remote: only skill matches
 
-  const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')).jobs || [] : [];
-  const cutoff = Date.now() - KEEP_DAYS * 864e5, now = new Date().toISOString(), seen = new Map();
-  for (const j of [...old, ...fresh]) {
-    const key = j.title.toLowerCase().slice(0, 80);
-    if (new Date(j.date) > cutoff && !seen.has(key)) seen.set(key, { ...j, firstSeen: j.firstSeen || now });
-  }
-  const jobs = [...seen.values()].sort((a, b) => new Date(b.date) - new Date(a.date));
-  fs.writeFileSync(OUT, JSON.stringify({ updated: now, jobs }));
-  console.log(`Saved ${jobs.length} jobs (${fresh.length} fetched this run)`);
+  const nJobs = merge(JOBS_OUT, 'jobs', fresh);
+  const nFeeds = merge(FEEDS_OUT, 'items', feedBatches.flat().filter(j => j.title && j.link));
+  console.log('Per source this run:', JSON.stringify(COUNTS));
+  console.log(`Saved ${nJobs} jobs (${fresh.length} fetched this run), ${nFeeds} feed items`);
 })();

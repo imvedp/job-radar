@@ -1,0 +1,9 @@
+{
+  "name": "job-radar",
+  "private": true,
+  "description": "Free daily job, skills and property radar. Zero dependencies, zero cost.",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "fetch": "node scripts/fetch.js"
+  }
+}

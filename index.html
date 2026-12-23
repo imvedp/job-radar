@@ -5,35 +5,55 @@
 <title>Ved's Job Radar</title>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F2F4F7;--sheet:#FFFFFF;--ink:#13294B;--mute:#5B6B82;--line:#DCE2EA;--govt:#D9822B;--remote:#1F7A6E;--mnc:#6B4E9B;--ok:#2E7D32;--no:#B23A3A;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0F1A2B;--sheet:#16243A;--ink:#E6ECF5;--mute:#9AA9BF;--line:#26374F;--govt:#F0A050;--remote:#4DB6A6;--mnc:#A78BDB;--ok:#6CC070;--no:#E07070;color-scheme:dark}}
+:root{--bg:#F2F4F7;--sheet:#FFFFFF;--ink:#13294B;--mute:#5B6B82;--line:#DCE2EA;--govt:#D9822B;--remote:#1F7A6E;--mnc:#6B4E9B;--ai:#2563A8;--ok:#2E7D32;--no:#B23A3A;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1A2B;--sheet:#16243A;--ink:#E6ECF5;--mute:#9AA9BF;--line:#26374F;--govt:#F0A050;--remote:#4DB6A6;--mnc:#A78BDB;--ai:#7FB2F0;--ok:#6CC070;--no:#E07070;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
-header{padding:28px 20px 8px;max-width:980px;margin:auto}
+header{padding:28px 20px 8px;max-width:1080px;margin:auto}
 h1{font-size:2.2rem;line-height:1.1;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:1.25rem;margin:22px 0 8px}
 .sub{color:var(--mute);margin:0}
 nav{position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
-nav div{max-width:980px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:0 12px}
+nav div{max-width:1080px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:0 12px}
 nav button{background:none;border:0;color:var(--mute);font:inherit;padding:12px 10px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:700}
-main{max-width:980px;margin:auto;padding:16px 20px 60px}
+main{max-width:1080px;margin:auto;padding:16px 20px 60px}
 section{display:none}section.on{display:block}
-.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-input,select{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
-input{flex:1;min-width:200px}
-.job{display:block;background:var(--sheet);border-left:5px solid var(--c);padding:12px 14px;margin-bottom:8px;border-radius:0 8px 8px 0;color:inherit;text-decoration:none}
-.job:hover,.job:focus-visible{outline:2px solid var(--c)}
-.job b{display:block}.meta{color:var(--mute);font-size:.88rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+input[type=search]{flex:1;min-width:200px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pill{font:inherit;font-size:.9rem;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:4px 12px;cursor:pointer}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.pill .n{opacity:.7;margin-left:4px}
+.job{display:block;background:var(--sheet);border-left:5px solid var(--c);padding:12px 14px;margin-bottom:8px;border-radius:0 8px 8px 0}
+.job b a{color:inherit;text-decoration:none}.job b a:hover{text-decoration:underline}
+.meta{color:var(--mute);font-size:.88rem}
 .new{background:var(--c);color:var(--sheet);font-size:.75rem;padding:1px 6px;border-radius:4px;margin-left:6px}
 .chip{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:0 8px;font-size:.8rem;margin:4px 4px 0 0}
+.chip.k{border-color:var(--c);color:var(--c)}
+.chip.in{border-color:var(--ok);color:var(--ok)}
+.acts{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.btn{font:inherit;font-size:.85rem;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:3px 10px;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.btn[aria-pressed=true]{border-color:var(--ok);color:var(--ok);font-weight:700}
 table{width:100%;border-collapse:collapse;background:var(--sheet);border-radius:8px;overflow:hidden}
 td,th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:.9rem;color:var(--mute)}
 .ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}.maybe{color:var(--govt);font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
-.grid h3{margin:0 0 6px;font-size:1.05rem}.grid a{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.grid h3,.card h3{margin:0 0 6px;font-size:1.05rem}.grid a,.card a,.feed a{color:var(--ink)}
+.card{background:var(--sheet);border-radius:8px;padding:14px 16px}
 ul{padding-left:18px;margin:0}li{margin:4px 0}
 .note{color:var(--mute);font-size:.9rem;margin-top:12px}
+.warn{background:var(--sheet);border-left:5px solid var(--govt);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
 label.ck{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.barrow{display:grid;grid-template-columns:170px 1fr 70px;gap:10px;align-items:center;padding:4px 0;font-size:.92rem}
+.barrow .track{background:var(--line);border-radius:4px;height:12px}.barrow .fill{background:var(--ai);height:12px;border-radius:4px}
+.barrow.have .fill{background:var(--ok)}
+.feed div{padding:8px 0;border-bottom:1px solid var(--line)}
+.pc{color:var(--ok)}.cc{color:var(--no)}
+.titles{columns:2 300px}.titles div{break-inside:avoid;padding:3px 0}
+#speakOut{min-height:90px;background:var(--sheet);border-radius:8px;padding:12px;white-space:pre-wrap}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
 </head>
@@ -44,20 +64,100 @@ label.ck{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)
 </header>
 <nav><div role="tablist">
   <button role="tab" data-t="jobs" aria-selected="true">Jobs</button>
+  <button role="tab" data-t="ai">AI roles</button>
+  <button role="tab" data-t="skills">Skills & career</button>
+  <button role="tab" data-t="learn">Learn & certify</button>
+  <button role="tab" data-t="english">English</button>
+  <button role="tab" data-t="apps">My applications</button>
+  <button role="tab" data-t="property">Property & schemes</button>
   <button role="tab" data-t="elig">Govt eligibility</button>
-  <button role="tab" data-t="portals">Portals & consultancies</button>
-  <button role="tab" data-t="skills">Upskill</button>
+  <button role="tab" data-t="portals">Portals</button>
   <button role="tab" data-t="prep">Interview prep</button>
 </div></nav>
 <main>
 
 <section id="jobs" class="on">
   <div class="bar">
-    <input id="q" type="search" placeholder="Search: AI, DevOps, manager, SBI, teacher…" aria-label="Search jobs">
-    <select id="cat" aria-label="Category"><option value="">All</option><option value="govt">Government / bank / PSU</option><option value="remote">Remote</option><option value="mnc">MNC hiring news</option></select>
-    <select id="days" aria-label="Posted within"><option value="2">Last 2 days</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select>
+    <input id="q" type="search" placeholder="Search: AI, prompt, support, React, SBI…" aria-label="Search jobs">
+    <select id="days" aria-label="Posted within">
+      <option value="today">Today</option><option value="7" selected>Last week</option><option value="month">This month</option>
+      <option value="90">Last 3 months</option><option value="all">All</option></select>
+    <select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="match">Best match for me</option><option value="pay">Salary shown first</option></select>
+    <label><input type="checkbox" id="india"> India / worldwide only</label>
   </div>
+  <div class="pills" id="kinds" role="group" aria-label="Job type"></div>
+  <p class="meta" id="count"></p>
   <div id="list"></div>
+  <p class="note">"Apply" opens the original post — apply there with your resume. Auto-applying is not possible for free (job sites block bots and it breaks their terms). Mark posts Saved/Applied to track them in "My applications".</p>
+</section>
+
+<section id="ai">
+  <div class="bar"><select id="aiDays" aria-label="Period"><option value="7">Last week</option><option value="month" selected>This month</option><option value="90">Last 3 months</option></select></div>
+  <h2>AI job titles being hired for</h2>
+  <p class="meta">Every AI-related job title in the period, most frequent first. Click one to see the posts.</p>
+  <div class="titles" id="aiTitles"></div>
+  <h2>AI hiring news</h2>
+  <div class="feed" id="aiNews"></div>
+</section>
+
+<section id="skills">
+  <div class="bar"><select id="skDays" aria-label="Period"><option value="7">Last week</option><option value="month" selected>This month</option><option value="90">Last 3 months</option></select>
+    <select id="skKind" aria-label="Job type"><option value="">All remote jobs</option><option value="ai">AI jobs</option><option value="support">Tech support jobs</option><option value="weekend">Part-time / contract</option></select></div>
+  <h2>Skills employers are asking for</h2>
+  <p class="meta">Counted from real remote job posts. <span class="pc">Green</span> = you have it; blue = gap → learn links appear on the right.</p>
+  <div id="demand"></div>
+  <h2>Your next 3 skills</h2><div id="next" class="card"></div>
+  <h2>My skills</h2>
+  <div class="bar"><input id="mySkills" style="flex:1" aria-label="My skills, comma separated"><button class="btn primary" id="saveSkills">Save</button></div>
+  <h2>Keep your career safe</h2><div class="card"><ul id="career"></ul></div>
+  <h2>Market signals (layoffs, hiring trends)</h2><div class="feed" id="careerNews"></div>
+</section>
+
+<section id="learn">
+  <div class="grid" id="learnGrid"></div>
+  <h2>Weekend / part-time remote work (AI training & freelance)</h2>
+  <div class="card"><ul id="weekend"></ul><p class="note">Contract work with flexible hours, open to India. Never pay anyone to "unlock" work.</p></div>
+  <h2>Latest from AI labs & blogs</h2><div class="feed" id="aiBlog"></div>
+</section>
+
+<section id="english">
+  <div class="grid">
+    <div class="card"><h3>Free resources</h3><ul id="enRes"></ul></div>
+    <div class="card"><h3>Today's 20-minute plan</h3><div id="enPlan"></div><p class="note">Resets every day.</p></div>
+    <div class="card"><h3>Phrases for interviews & calls</h3><ul id="enPhr"></ul></div>
+  </div>
+  <h2>Speak practice</h2>
+  <p class="meta">Pick a question, press Start, and answer out loud for 1–2 minutes. Works in Chrome/Edge (free, built into the browser).</p>
+  <div class="bar"><select id="enQ" style="flex:1" aria-label="Question"></select><button class="btn primary" id="speakBtn">Start</button></div>
+  <div id="speakOut" aria-live="polite"></div>
+  <p class="meta" id="speakStats"></p>
+</section>
+
+<section id="apps">
+  <div class="pills" id="appFilter"></div>
+  <div id="appList"></div>
+  <p class="note">Saved in this browser only.</p>
+</section>
+
+<section id="property">
+  <div class="warn">General information to help you research — not financial advice. Prices change daily and no free API gives verified prices, so every place links to live rate pages and official circle rates. Verify every property on RERA and land records before paying anything.</div>
+  <div class="bar">
+    <select id="pRegion" aria-label="Region"><option value="">All regions</option><option value="delhi">Delhi</option><option value="ncr">Delhi NCR</option><option value="bihar">Bihar (Patna, Nalanda, Rajgir, Nawada)</option><option value="vrindavan">Vrindavan / Mathura</option></select>
+    <label><input type="checkbox" id="p20"> Under ₹20 lakh options only</label>
+  </div>
+  <h2>Government schemes — apply on official sites</h2><div class="card"><ul id="pSchemes"></ul></div>
+  <h2>Places to invest — pros, cons, what to check</h2><div class="grid" id="pPlaces"></div>
+  <h2>Commercial property (government & private)</h2><div class="card"><table><thead><tr><th>Where</th><th>Type</th></tr></thead><tbody id="pComm"></tbody></table></div>
+  <h2>Master plans (Delhi, NCR, Bihar, Vrindavan)</h2><div class="card"><ul id="pPlans"></ul></div>
+  <div class="grid" style="margin-top:18px">
+    <div class="card"><h3>Verify before you buy</h3><ul id="pVerify"></ul></div>
+    <div class="card"><h3>Buyer checklist</h3><ul id="pCheck"></ul></div>
+    <div class="card"><h3>Buying agricultural land in Bihar</h3><ul id="pBihar"></ul></div>
+    <div class="card"><h3>Commercial exposure with small money</h3><ul id="pAlt"></ul></div>
+  </div>
+  <h2>Property & scheme news</h2>
+  <div class="bar"><select id="pDays" aria-label="Period"><option value="7">Last week</option><option value="month" selected>This month</option><option value="90">Last 3 months</option></select></div>
+  <div class="feed" id="pNews"></div>
 </section>
 
 <section id="elig">
@@ -70,67 +170,49 @@ label.ck{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)
 
 <section id="portals"><div class="grid">
   <div><h3>Job portals (saved searches)</h3><ul>
-    <li><a target="_blank" href="https://www.linkedin.com/jobs/search/?keywords=Engineering%20Manager%20React&location=India&f_TPR=r86400">LinkedIn: EM / React, last 24h</a></li>
-    <li><a target="_blank" href="https://www.linkedin.com/jobs/search/?keywords=React%20Native&f_WT=2&f_TPR=r86400">LinkedIn: React Native remote</a></li>
-    <li><a target="_blank" href="https://www.naukri.com/react-native-jobs">Naukri: React Native</a></li>
-    <li><a target="_blank" href="https://www.naukri.com/engineering-manager-jobs">Naukri: Engineering Manager</a></li>
-    <li><a target="_blank" href="https://www.hirist.tech">Hirist (tech only)</a></li>
-    <li><a target="_blank" href="https://www.instahyre.com">Instahyre</a></li>
-    <li><a target="_blank" href="https://cutshort.io">Cutshort</a></li>
-    <li><a target="_blank" href="https://wellfound.com/jobs">Wellfound (startups)</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=Engineering%20Manager%20React&location=India&f_TPR=r86400">LinkedIn: EM / React, last 24h</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=React%20Native&f_WT=2&f_TPR=r86400">LinkedIn: React Native remote</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=prompt%20engineer&f_WT=2&f_TPR=r604800">LinkedIn: Prompt engineer remote, last week</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=AI%20engineer&location=India&f_WT=2&f_TPR=r604800">LinkedIn: AI engineer remote India</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=technical%20support&location=India&f_WT=2&f_TPR=r604800">LinkedIn: Tech support remote India</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.naukri.com/react-native-jobs">Naukri: React Native</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.naukri.com/work-from-home-jobs">Naukri: Work from home</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.hirist.tech">Hirist (tech only)</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.instahyre.com">Instahyre</a></li>
+    <li><a target="_blank" rel="noopener" href="https://cutshort.io">Cutshort</a></li>
+    <li><a target="_blank" rel="noopener" href="https://wellfound.com/jobs">Wellfound (startups)</a></li>
+  </ul></div>
+  <div><h3>Worldwide remote (India OK)</h3><ul>
+    <li><a target="_blank" rel="noopener" href="https://remotive.com">Remotive</a></li>
+    <li><a target="_blank" rel="noopener" href="https://remoteok.com">RemoteOK</a></li>
+    <li><a target="_blank" rel="noopener" href="https://himalayas.app/jobs/countries/india">Himalayas — jobs open to India</a></li>
+    <li><a target="_blank" rel="noopener" href="https://jobicy.com">Jobicy</a></li>
+    <li><a target="_blank" rel="noopener" href="https://weworkremotely.com">We Work Remotely</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.workingnomads.com/jobs">Working Nomads</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.toptal.com">Toptal (high pay, tough screen)</a></li>
+    <li><a target="_blank" rel="noopener" href="https://arc.dev">Arc.dev</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.turing.com">Turing</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.upwork.com">Upwork</a></li>
   </ul></div>
   <div><h3>Consultancies</h3><ul>
-    <li><a target="_blank" href="https://www.teamlease.com">TeamLease</a></li>
-    <li><a target="_blank" href="https://www.randstad.in">Randstad India</a></li>
-    <li><a target="_blank" href="https://www.manpowergroup.co.in">ManpowerGroup</a></li>
-    <li><a target="_blank" href="https://www.adecco.co.in">Adecco</a></li>
-    <li><a target="_blank" href="https://www.abcconsultants.in">ABC Consultants</a></li>
-    <li><a target="_blank" href="https://www.michaelpage.co.in">Michael Page</a></li>
-    <li><a target="_blank" href="https://www.quesscorp.com">Quess</a></li>
-  </ul></div>
-  <div><h3>Remote & freelance</h3><ul>
-    <li><a target="_blank" href="https://www.upwork.com">Upwork</a></li>
-    <li><a target="_blank" href="https://www.toptal.com">Toptal (high pay, tough screen)</a></li>
-    <li><a target="_blank" href="https://arc.dev">Arc.dev</a></li>
-    <li><a target="_blank" href="https://www.turing.com">Turing</a></li>
-    <li><a target="_blank" href="https://contra.com">Contra</a></li>
-    <li><a target="_blank" href="https://remotive.com">Remotive</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.teamlease.com">TeamLease</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.randstad.in">Randstad India</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.manpowergroup.co.in">ManpowerGroup</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.adecco.co.in">Adecco</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.abcconsultants.in">ABC Consultants</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.michaelpage.co.in">Michael Page</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.quesscorp.com">Quess</a></li>
   </ul></div>
   <div><h3>Official govt sources</h3><ul>
-    <li><a target="_blank" href="https://www.ncs.gov.in">National Career Service</a></li>
-    <li><a target="_blank" href="https://www.employmentnews.gov.in">Employment News</a></li>
-    <li><a target="_blank" href="https://upsc.gov.in">UPSC</a></li>
-    <li><a target="_blank" href="https://sbi.co.in/web/careers">SBI Careers</a></li>
-    <li><a target="_blank" href="https://www.ibps.in">IBPS</a></li>
-    <li><a target="_blank" href="https://bpsc.bihar.gov.in">BPSC</a></li>
-    <li><a target="_blank" href="https://kvsangathan.nic.in">KVS</a></li>
-    <li><a target="_blank" href="https://www.cdac.in">C-DAC</a></li>
-    <li><a target="_blank" href="https://www.nielit.gov.in">NIELIT</a></li>
-  </ul></div>
-</div></section>
-
-<section id="skills"><div class="grid">
-  <div><h3>1 · AI app engineering (highest ROI for you)</h3><ul>
-    <li>LLM APIs, prompt design, structured outputs</li><li>RAG: embeddings, vector DBs, chunking</li>
-    <li>Agents, tool use, MCP servers (Node/TS)</li><li>Evals & guardrails, cost/latency tuning</li>
-    <li><a target="_blank" href="https://docs.anthropic.com">Anthropic docs</a> · <a target="_blank" href="https://www.deeplearning.ai/short-courses/">DeepLearning.AI short courses</a></li>
-  </ul></div>
-  <div><h3>2 · Cloud</h3><ul>
-    <li>Azure Developer (AZ-204), then AI Engineer (AI-102)</li><li>Or AWS Solutions Architect Associate</li>
-    <li><a target="_blank" href="https://learn.microsoft.com/training">Microsoft Learn (free)</a></li>
-  </ul></div>
-  <div><h3>3 · DevOps basics</h3><ul>
-    <li>Docker, GitHub Actions CI/CD, Kubernetes basics</li><li>Observability (you already know App Insights)</li>
-    <li><a target="_blank" href="https://roadmap.sh/devops">roadmap.sh/devops</a></li>
-  </ul></div>
-  <div><h3>4 · Manager track</h3><ul>
-    <li>System design for frontend & mobile</li><li>Delivery: estimation, hiring, 1:1s, OKRs</li>
-    <li>Read: <i>The Manager's Path</i>, <i>An Elegant Puzzle</i></li><li>PMP or CSM if targeting delivery-manager roles</li>
-  </ul></div>
-  <div><h3>Roles to target in 2026</h3><ul>
-    <li>AI Engineer / GenAI Frontend Engineer</li><li>Engineering Manager — Mobile/Web</li>
-    <li>Solution Architect (Frontend + AI)</li><li>Technical Program/Delivery Manager (MBA helps)</li>
-    <li>FinTech product engineering (MBA Finance helps)</li>
+    <li><a target="_blank" rel="noopener" href="https://www.ncs.gov.in">National Career Service</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.employmentnews.gov.in">Employment News</a></li>
+    <li><a target="_blank" rel="noopener" href="https://upsc.gov.in">UPSC</a></li>
+    <li><a target="_blank" rel="noopener" href="https://sbi.co.in/web/careers">SBI Careers</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.ibps.in">IBPS</a></li>
+    <li><a target="_blank" rel="noopener" href="https://bpsc.bihar.gov.in">BPSC</a></li>
+    <li><a target="_blank" rel="noopener" href="https://kvsangathan.nic.in">KVS</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.cdac.in">C-DAC</a></li>
+    <li><a target="_blank" rel="noopener" href="https://www.nielit.gov.in">NIELIT</a></li>
   </ul></div>
 </div></section>
 
@@ -140,12 +222,240 @@ label.ck{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)
 </section>
 </main>
 
+<script src="content.js"></script>
 <script>
-const DOB = new Date('1994-01-05');
-const age = (d=new Date()) => { let a=d.getFullYear()-DOB.getFullYear(); if(d<new Date(d.getFullYear(),DOB.getMonth(),DOB.getDate())) a--; return a; };
-const A = age();
+const C = window.CONTENT;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url = u => /^https?:\/\//i.test(u || '') ? esc(u) : '#';
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+const link = (t, u, note) => `<li><a target="_blank" rel="noopener" href="${url(u)}">${esc(t)}</a>${note ? ` <span class="meta">— ${esc(note)}</span>` : ''}</li>`;
 
-// Typical caps — verify every notification
+// ---------- Period helper: today / N days / this month / all ----------
+function since(v) {
+  const d = new Date();
+  if (v === 'today') return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  if (v === 'month') return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  if (v === 'all') return 0;
+  return Date.now() - Number(v) * 864e5;
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s.id === b.dataset.t));
+  location.hash = b.dataset.t;
+});
+if (location.hash) document.querySelector(`nav button[data-t="${location.hash.slice(1)}"]`)?.click();
+
+// ---------- Classification (works on old and new data) ----------
+const KINDS = {
+  remote:  { label: 'Remote', color: 'var(--remote)', test: j => j.category === 'remote' },
+  ai:      { label: 'AI', color: 'var(--ai)', re: /\b(ai|a\.i\.|artificial intelligence|llms?|gen ?ai|generative|machine learning|ml|mlops|deep learning|nlp|computer vision|chatgpt|openai|anthropic|claude|gpt|rlhf|rag|data annotation|ai trainer|prompt)\b/i },
+  prompt:  { label: 'Prompt engineering', color: 'var(--ai)', re: /prompt/i },
+  support: { label: 'Tech support', color: 'var(--remote)', re: /(tech(nical)? support|it support|help ?desk|service desk|desktop support|support engineer|support specialist|support analyst|support agent|application support|customer support|customer success|product support)/i },
+  weekend: { label: 'Weekend / part-time / contract', color: 'var(--govt)', re: /(weekend|part[- ]?time|freelanc|contract|hourly|flexible hours|temporary|\bgig\b)/i },
+  govt:    { label: 'Government / bank / PSU', color: 'var(--govt)', test: j => j.category === 'govt' },
+  mnc:     { label: 'Hiring news', color: 'var(--mnc)', test: j => j.category === 'mnc' },
+};
+const INDIA_OK = /(worldwide|anywhere|global|india|asia|apac|international|remote$)/i;
+// RemoteOK attaches dozens of unrelated tags to every post, so its tags are ignored
+const tagsOf = j => j.source === 'RemoteOK' ? [] : (j.tags || []);
+const textOf = j => `${j.title} ${j.company || ''} ${tagsOf(j).join(' ')} ${j.type || ''} ${j.query || ''}`;
+const kindsOf = j => Object.keys(KINDS).filter(k => KINDS[k].test ? KINDS[k].test(j) : (j.category !== 'govt' && KINDS[k].re.test(textOf(j))));
+const COLOR = { govt: 'var(--govt)', remote: 'var(--remote)', mnc: 'var(--mnc)' };
+
+let JOBS = [], FEEDS = [], kind = '';
+let MY = store('mySkills') || C.mySkills;
+const skillRe = s => new RegExp(`(^|[^a-z])${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i');
+const myScore = j => MY.filter(s => skillRe(s).test(textOf(j))).length;
+const payNum = s => { const m = String(s || '').replace(/,/g, '').match(/\d+(\.\d+)?k?/gi); if (!m) return 0;
+  return Math.max(...m.map(x => parseFloat(x) * (/k$/i.test(x) ? 1000 : 1))); };
+
+// ---------- Applications tracker ----------
+let APPS = store('apps') || {};
+const appKey = j => j.link;
+function setApp(j, status) {
+  const k = appKey(j);
+  if (APPS[k]?.status === status) delete APPS[k];
+  else APPS[k] = { title: j.title, company: j.company || '', link: j.link, source: j.source, status, at: new Date().toISOString() };
+  store('apps', APPS); renderJobs(); renderApps();
+}
+
+function jobCard(j, i) {
+  const ks = kindsOf(j).filter(k => !['remote', 'govt', 'mnc'].includes(k));
+  const st = APPS[appKey(j)]?.status;
+  const loc = j.loc ? `<span class="chip ${INDIA_OK.test(j.loc) ? 'in' : ''}">📍 ${esc(j.loc)}</span>` : '';
+  return `<div class="job" style="--c:${COLOR[j.category] || 'var(--remote)'}">
+    <b><a href="${url(j.link)}" target="_blank" rel="noopener">${esc(j.title)}</a>${new Date(j.firstSeen) > Date.now() - 864e5 ? '<span class="new">New</span>' : ''}</b>
+    <span class="meta">${j.company ? esc(j.company) + ' · ' : ''}${esc(j.source)} · ${new Date(j.date).toLocaleDateString('en-IN')}${j.type ? ' · ' + esc(j.type) : ''}${j.salary ? ' · 💰 ' + esc(j.salary) : ''}</span>
+    <div>${loc}${ks.map(k => `<span class="chip k" style="--c:${KINDS[k].color}">${esc(KINDS[k].label)}</span>`).join('')}${(j.source === 'RemoteOK' ? [] : j.match || []).slice(0, 6).map(m => `<span class="chip">${esc(m)}</span>`).join('')}</div>
+    ${j.category === 'remote' ? `<div class="acts">
+      <a class="btn primary" href="${url(j.link)}" target="_blank" rel="noopener" data-i="${i}" data-a="open">Apply ↗</a>
+      <button class="btn" data-i="${i}" data-a="saved" aria-pressed="${st === 'saved'}">☆ Save</button>
+      <button class="btn" data-i="${i}" data-a="applied" aria-pressed="${st === 'applied'}">✓ Applied</button></div>` : ''}
+  </div>`;
+}
+
+let SHOWN = [];
+function filtered() {
+  const q = $('q').value.toLowerCase().trim(), cut = since($('days').value), india = $('india').checked;
+  return JOBS.filter(j => new Date(j.date) >= cut && (!q || textOf(j).toLowerCase().includes(q)) && (!india || INDIA_OK.test(j.loc || '')));
+}
+function renderJobs() {
+  const base = filtered();
+  $('kinds').innerHTML = [['', 'All', base.length], ...Object.keys(KINDS).map(k => [k, KINDS[k].label, base.filter(j => kindsOf(j).includes(k)).length])]
+    .map(([k, l, n]) => `<button class="pill" data-k="${k}" aria-pressed="${kind === k}">${esc(l)}<span class="n">${n}</span></button>`).join('');
+  let rows = kind ? base.filter(j => kindsOf(j).includes(kind)) : base;
+  const s = $('sort').value;
+  if (s === 'match') rows = rows.map(j => [myScore(j), j]).sort((a, b) => b[0] - a[0] || new Date(b[1].date) - new Date(a[1].date)).map(x => x[1]);
+  if (s === 'pay') rows = [...rows].sort((a, b) => (payNum(b.salary) > 0) - (payNum(a.salary) > 0) || payNum(b.salary) - payNum(a.salary));
+  SHOWN = rows.slice(0, 300);
+  $('count').textContent = `${rows.length} posts${rows.length > 300 ? ' (showing first 300 — narrow the filters)' : ''}`;
+  $('list').innerHTML = SHOWN.length ? SHOWN.map(jobCard).join('') : '<p>No jobs match. Widen the date range or clear the search.</p>';
+}
+$('kinds').onclick = e => { const b = e.target.closest('.pill'); if (b) { kind = b.dataset.k; renderJobs(); } };
+$('list').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const j = SHOWN[b.dataset.i];
+  if (b.dataset.a === 'open') { if (!APPS[appKey(j)]) setTimeout(() => setApp(j, 'saved'), 0); } else setApp(j, b.dataset.a); };
+['q', 'days', 'sort', 'india'].forEach(id => $(id).addEventListener('input', renderJobs));
+
+// ---------- AI roles ----------
+const normTitle = t => t.split(/ [—–-] | \| | at /)[0].replace(/\(.*?\)|\[.*?\]/g, '').replace(/\d+\s*%/g, '').replace(/\b(sr|senior|junior|jr|staff|principal|remote|i{1,3}|[0-9]+)\b\.?/gi, '').replace(/\s+/g, ' ').replace(/^[^A-Za-z]+|[^A-Za-z)+#]+$/g, '').trim();
+function renderAI() {
+  const cut = since($('aiDays').value);
+  const ai = JOBS.filter(j => j.category === 'remote' && new Date(j.date) >= cut && kindsOf(j).includes('ai'));
+  const counts = {}; ai.forEach(j => { const t = normTitle(j.title); if (t.length > 2) counts[t] = (counts[t] || 0) + 1; });
+  const list = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  $('aiTitles').innerHTML = list.length ? list.map(([t, n]) => `<div><a href="#jobs" data-t="${esc(t)}">${esc(t)}</a> <span class="meta">×${n}</span></div>`).join('') : '<p class="meta">No AI posts in this period yet.</p>';
+  const news = JOBS.filter(j => j.category === 'mnc' && new Date(j.date) >= cut && kindsOf(j).includes('ai')).slice(0, 40);
+  $('aiNews').innerHTML = feedHtml(news);
+}
+$('aiTitles').onclick = e => { const a = e.target.closest('[data-t]'); if (!a) return; e.preventDefault();
+  $('q').value = a.dataset.t; kind = ''; $('days').value = $('aiDays').value; renderJobs(); document.querySelector('nav button[data-t="jobs"]').click(); };
+$('aiDays').oninput = renderAI;
+
+// ---------- Skills demand & gaps ----------
+const VOCAB = ['python', 'javascript', 'typescript', 'react', 'react native', 'node', 'next.js', 'vue', 'angular', 'java', 'golang', 'rust', 'c#', '.net', 'php', 'ruby',
+  'kotlin', 'swift', 'flutter', 'android', 'ios', 'aws', 'azure', 'gcp', 'docker', 'kubernetes', 'terraform', 'devops', 'ci/cd', 'linux', 'sql', 'postgres', 'mongodb',
+  'graphql', 'rest api', 'microservices', 'llm', 'ai', 'machine learning', 'genai', 'rag', 'prompt', 'nlp', 'pytorch', 'data', 'analytics', 'figma', 'ux', 'qa',
+  'test automation', 'cypress', 'playwright', 'security', 'networking', 'salesforce', 'sap', 'customer support', 'technical support', 'zendesk', 'jira', 'excel',
+  'product manager', 'project manager', 'scrum', 'agile', 'english', 'communication', 'redux', 'git'];
+const ALIAS = { 'technical support': /tech(nical)? support|it support|help ?desk/i, 'customer support': /customer (support|success|service)/i, 'node': /\bnode(\.?js)?\b/i,
+  'golang': /\bgolang\b|\bgo developer\b/i, 'genai': /gen ?ai|generative/i, 'machine learning': /machine learning|\bml\b/i, 'ai': /\bai\b|artificial intelligence/i,
+  'postgres': /postgres/i, 'ci/cd': /ci\/cd|github actions|jenkins/i };
+const has = (s, t) => (ALIAS[s] || skillRe(s)).test(t);
+function renderSkills() {
+  const cut = since($('skDays').value), k = $('skKind').value;
+  const pool = JOBS.filter(j => j.category === 'remote' && new Date(j.date) >= cut && (!k || kindsOf(j).includes(k)));
+  const counts = VOCAB.map(s => [s, pool.filter(j => has(s, textOf(j))).length]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 30);
+  const max = counts[0]?.[1] || 1, mine = s => MY.some(m => m.toLowerCase() === s || has(s, m));
+  $('demand').innerHTML = counts.length ? counts.map(([s, n]) => {
+    const have = mine(s), help = !have && (C.skillHelp[s] || [[`Free ${s} course`, G(`free ${s} course with certificate`)]])[0];
+    return `<div class="barrow ${have ? 'have' : ''}"><span>${esc(s)} ${have ? '✓' : ''}</span><div class="track"><div class="fill" style="width:${(n / max * 100).toFixed(0)}%"></div></div>
+      <span class="meta">${n} · ${help ? `<a target="_blank" rel="noopener" href="${url(help[1])}" title="${esc(help[0])}">learn</a>` : '✓'}</span></div>`;
+  }).join('') + `<p class="meta">Based on ${pool.length} posts.</p>` : '<p class="meta">Not enough posts in this period.</p>';
+  const gaps = counts.filter(([s]) => !mine(s)).slice(0, 3);
+  $('next').innerHTML = gaps.length ? '<ol>' + gaps.map(([s, n]) => `<li><b>${esc(s)}</b> — in ${n} posts. ${(C.skillHelp[s] || [[`Free ${s} course`, G(`free ${s} course with certificate`)]]).map(([t, u]) => `<a target="_blank" rel="noopener" href="${url(u)}">${esc(t)}</a>`).join(' · ')}</li>`).join('') + '</ol>' : '<p>You already cover the top skills in this period. Go deeper or pick a cloud certification.</p>';
+}
+['skDays', 'skKind'].forEach(id => $(id).oninput = renderSkills);
+$('mySkills').value = MY.join(', ');
+$('saveSkills').onclick = () => { MY = $('mySkills').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean); store('mySkills', MY); renderSkills(); renderJobs(); };
+$('career').innerHTML = C.career.map(t => `<li>${esc(t)}</li>`).join('');
+
+// ---------- Feeds ----------
+function feedHtml(items) {
+  return items.length ? items.map(f => `<div><a target="_blank" rel="noopener" href="${url(f.link)}">${esc(f.title)}</a><div class="meta">${esc(f.source)} · ${new Date(f.date).toLocaleDateString('en-IN')}</div></div>`).join('')
+    : '<p class="meta">Nothing yet. News feeds fill in after the next daily data run.</p>';
+}
+const feed = (groups, days, n = 40) => FEEDS.filter(f => groups.includes(f.group) && new Date(f.date) >= since(days)).slice(0, n);
+function renderFeeds() {
+  $('careerNews').innerHTML = feedHtml(feed(['career'], $('skDays').value, 25));
+  $('aiBlog').innerHTML = feedHtml(feed(['ai-blog'], '90', 40));
+  renderProperty();
+}
+
+// ---------- Learn ----------
+$('learnGrid').innerHTML = C.learn.map(s => `<div class="card"><h3>${esc(s.h)}</h3><ul>${s.items.map(([t, u, n]) => link(t, u, n)).join('')}</ul></div>`).join('');
+$('weekend').innerHTML = C.weekend.map(([t, u]) => link(t, u)).join('');
+
+// ---------- English ----------
+const E = C.english;
+$('enRes').innerHTML = E.resources.map(([t, u, n]) => link(t, u, n)).join('');
+$('enPhr').innerHTML = E.phrases.map(p => `<li>${esc(p)}</li>`).join('');
+const today = new Date().toDateString();
+let plan = store('enPlan'); if (!plan || plan.day !== today) plan = { day: today, done: {} };
+$('enPlan').innerHTML = E.plan.map((p, i) => `<label class="ck"><input type="checkbox" data-i="${i}" ${plan.done[i] ? 'checked' : ''}> ${esc(p)}</label>`).join('');
+$('enPlan').onchange = e => { plan.done[e.target.dataset.i] = e.target.checked; store('enPlan', plan); };
+$('enQ').innerHTML = E.questions.map(q => `<option>${esc(q)}</option>`).join('');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, started = 0, finalText = '';
+$('speakBtn').onclick = () => {
+  if (!SR) { $('speakOut').textContent = 'Speech recognition is not available in this browser. Use Chrome or Edge.'; return; }
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = 'en-IN'; rec.continuous = true; rec.interimResults = true; finalText = ''; started = Date.now();
+  rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) finalText += t + ' '; else interim += t; }
+    $('speakOut').textContent = finalText + interim; };
+  rec.onerror = e => { $('speakStats').textContent = 'Mic error: ' + e.error + ' (allow microphone access)'; };
+  rec.onend = () => {
+    const words = finalText.trim().split(/\s+/).filter(Boolean), mins = (Date.now() - started) / 60000;
+    const fillers = (finalText.match(/\b(um+|uh+|like|basically|actually|you know|so)\b/gi) || []).length;
+    $('speakStats').textContent = words.length ? `${words.length} words · ${Math.round(words.length / Math.max(mins, 0.1))} words/min (aim 120–150) · ${fillers} filler words (aim < 5) · ${mins.toFixed(1)} min` : '';
+    $('speakBtn').textContent = 'Start'; rec = null;
+  };
+  rec.start(); $('speakBtn').textContent = 'Stop'; $('speakOut').textContent = 'Listening…'; $('speakStats').textContent = '';
+};
+
+// ---------- My applications ----------
+let appF = '';
+function renderApps() {
+  const all = Object.values(APPS).sort((a, b) => new Date(b.at) - new Date(a.at));
+  const ST = ['saved', 'applied', 'interview', 'offer', 'rejected'];
+  $('appFilter').innerHTML = [['', 'All', all.length], ...ST.map(s => [s, s[0].toUpperCase() + s.slice(1), all.filter(a => a.status === s).length])]
+    .map(([k, l, n]) => `<button class="pill" data-k="${k}" aria-pressed="${appF === k}">${l}<span class="n">${n}</span></button>`).join('');
+  const rows = appF ? all.filter(a => a.status === appF) : all;
+  $('appList').innerHTML = rows.length ? rows.map(a => `<div class="job" style="--c:var(--remote)"><b><a href="${url(a.link)}" target="_blank" rel="noopener">${esc(a.title)}</a></b>
+    <span class="meta">${esc(a.company)} · ${esc(a.source)} · updated ${new Date(a.at).toLocaleDateString('en-IN')}</span>
+    <div class="acts"><select data-l="${esc(a.link)}" aria-label="Status">${ST.map(s => `<option ${s === a.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <button class="btn" data-del="${esc(a.link)}">Remove</button></div></div>`).join('') : '<p class="meta">Nothing yet — use Save / Applied on job cards.</p>';
+}
+$('appFilter').onclick = e => { const b = e.target.closest('.pill'); if (b) { appF = b.dataset.k; renderApps(); } };
+$('appList').onchange = e => { const l = e.target.dataset.l; if (l && APPS[l]) { APPS[l].status = e.target.value; APPS[l].at = new Date().toISOString(); store('apps', APPS); renderApps(); renderJobs(); } };
+$('appList').onclick = e => { const l = e.target.dataset.del; if (l) { delete APPS[l]; store('apps', APPS); renderApps(); renderJobs(); } };
+
+// ---------- Property ----------
+const P = C.property;
+const REGION_OF = { delhi: ['delhi', 'scheme'], ncr: ['ncr', 'scheme'], bihar: ['bihar'], vrindavan: ['vrindavan'] };
+function renderProperty() {
+  const r = $('pRegion').value, u20 = $('p20').checked;
+  const places = P.places.filter(p => (!r || p.region === r) && (!u20 || p.budget20));
+  $('pPlaces').innerHTML = places.length ? places.map(p => {
+    const city = p.name.split('(')[0].trim();
+    return `<div class="card"><h3>${esc(p.name)}</h3>${p.budget20 ? '<span class="chip in">Under ₹20 lakh options</span>' : ''}
+    <p class="pc"><b>Pros</b></p><ul>${p.pros.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <p class="cc"><b>Cons</b></p><ul>${p.cons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <p><b>Check before buying</b></p><ul>${p.check.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <p><b>Market price & nearby amenities</b></p><ul>
+      ${link('Current rates (MagicBricks)', G(`${city} property rates per sq ft site:magicbricks.com`))}
+      ${link('Current rates (99acres)', G(`${city} property price trends site:99acres.com`))}
+      ${link(p.region === 'bihar' ? 'Agricultural land listings' : 'Verified listings (RERA projects)', p.region === 'bihar' ? G(`agricultural land for sale ${city} Bihar`) : G(`${city} RERA registered projects`))}
+      ${u20 ? link('Listings under ₹20 lakh', G(`property under 20 lakh ${city}`)) : ''}
+      ${link('Hospitals · schools · metro nearby (Google Maps)', 'https://www.google.com/maps/search/' + encodeURIComponent('hospitals schools metro station near ' + city))}
+    </ul></div>`; }).join('') : '<p class="meta">No places match these filters.</p>';
+  $('pSchemes').innerHTML = P.schemes.map(([t, u]) => link(t, u)).join('');
+  $('pPlans').innerHTML = P.masterPlans.map(([t, u]) => link(t, u)).join('');
+  $('pComm').innerHTML = P.commercial.map(([t, u, k]) => `<tr><td><a target="_blank" rel="noopener" href="${url(u)}">${esc(t)}</a></td><td>${esc(k)}</td></tr>`).join('');
+  $('pVerify').innerHTML = P.verify.map(([t, u]) => link(t, u)).join('');
+  $('pCheck').innerHTML = P.checklist.map(t => `<li>${esc(t)}</li>`).join('');
+  $('pBihar').innerHTML = P.biharLand.map(t => `<li>${esc(t)}</li>`).join('');
+  $('pAlt').innerHTML = P.alternatives.map(([t, u]) => link(t, u)).join('');
+  $('pNews').innerHTML = feedHtml(feed(r ? REGION_OF[r] : ['delhi', 'ncr', 'scheme', 'bihar', 'vrindavan'], $('pDays').value, 60));
+}
+['pRegion', 'p20', 'pDays'].forEach(id => $(id).oninput = renderProperty);
+
+// ---------- Govt eligibility (unchanged) ----------
+const DOB = new Date('1994-01-05');
+const age = (d = new Date()) => { let a = d.getFullYear() - DOB.getFullYear(); if (d < new Date(d.getFullYear(), DOB.getMonth(), DOB.getDate())) a--; return a; };
+const A = age();
 const ELIG = [
   ['UPSC lateral entry (JS / Director / Dy Secy)', 'Experience-based, ~32–55 by level', 'maybe', 'Scheme paused since Aug 2024 — watch for revival'],
   ['SBI SO — Dy Manager / Manager (IT)', 'Often 32–42 for experienced posts', 'maybe'],
@@ -157,42 +467,26 @@ const ELIG = [
   ['PSU experienced hires (BEL, BHEL, PowerGrid — Manager IT)', 'Often 35–45', 'ok'],
   ['State e-Gov (e.g. BELTRON) consultants', 'Often 40+', 'ok'],
 ];
-document.getElementById('eligRows').innerHTML = ELIG.map(([r,c,s,n])=>
-  `<tr><td>${r}${n?`<div class="meta">${n}</div>`:''}</td><td>${c}</td><td class="${s}">${{ok:'Eligible',no:'Over age',maybe:'Check'}[s]}</td></tr>`).join('');
+$('eligRows').innerHTML = ELIG.map(([r, c, s, n]) =>
+  `<tr><td>${r}${n ? `<div class="meta">${n}</div>` : ''}</td><td>${c}</td><td class="${s}">${{ ok: 'Eligible', no: 'Over age', maybe: 'Check' }[s]}</td></tr>`).join('');
 
-// Tabs
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
-});
+// ---------- Interview prep (unchanged) ----------
+const PREP = ['JS deep dive: event loop, closures, promises, memory leaks', 'React: rendering, hooks pitfalls, performance, RSC', 'React Native: bridge vs new architecture, native modules, perf', 'Mobile security: SSL pinning, root/jailbreak detection, secure storage', 'Frontend system design: design a dashboard / feed / offline-first app', 'DSA: arrays, maps, two pointers, BFS/DFS — 2 problems a day', 'Build & demo one AI project (RAG or agent) on GitHub', 'Behavioural: 6 STAR stories (conflict, failure, leading, delivery)', 'Manager round: hiring, underperformer, estimation, stakeholder push-back', 'Salary negotiation: know your number and market band', 'Update LinkedIn headline + resume with AI + leadership impact', 'Prompt engineering: few-shot, chain-of-thought, structured output, evals', 'Tech support round: troubleshooting steps, ticket priority, explaining to non-tech users'];
+let done = store('prep') || {};
+$('checks').innerHTML = PREP.map((p, i) => `<label class="ck"><input type="checkbox" data-i="${i}" ${done[i] ? 'checked' : ''}> ${p}</label>`).join('');
+$('checks').onchange = e => { done[e.target.dataset.i] = e.target.checked; store('prep', done); };
 
-// Jobs
-const COLOR={govt:'var(--govt)',remote:'var(--remote)',mnc:'var(--mnc)'};
-let JOBS=[];
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function render(){
-  const q=document.getElementById('q').value.toLowerCase().trim(), cat=document.getElementById('cat').value;
-  const cut=Date.now()-document.getElementById('days').value*864e5, dayAgo=Date.now()-864e5;
-  const rows=JOBS.filter(j=>(!cat||j.category===cat)&&new Date(j.date)>cut&&(!q||(j.title+' '+(j.tags||[]).join(' ')+' '+(j.query||'')).toLowerCase().includes(q)));
-  document.getElementById('list').innerHTML = rows.length ? rows.map(j=>`
-    <a class="job" style="--c:${COLOR[j.category]}" href="${esc(j.link)}" target="_blank" rel="noopener">
-      <b>${esc(j.title)}${new Date(j.firstSeen)>dayAgo?'<span class="new">New</span>':''}</b>
-      <span class="meta">${esc(j.source)} · ${new Date(j.date).toLocaleDateString('en-IN')}</span>
-      ${(j.match||[]).length?'<div>'+j.match.map(m=>`<span class="chip">${esc(m)}</span>`).join('')+'</div>':''}
-    </a>`).join('') : '<p>No jobs match. Widen the date range or clear the search.</p>';
-}
-['q','cat','days'].forEach(id=>document.getElementById(id).addEventListener('input',render));
-fetch('data/jobs.json?'+Date.now()).then(r=>r.json()).then(d=>{
-  JOBS=d.jobs||[];
-  document.getElementById('sub').textContent = `Age ${A} · General · ${JOBS.length} openings · updated ${d.updated?new Date(d.updated).toLocaleString('en-IN'):'never — run the workflow once'}`;
-  render();
-}).catch(()=>document.getElementById('sub').textContent='Could not load data/jobs.json. Run the GitHub Action once.');
-
-// Interview prep checklist
-const PREP=['JS deep dive: event loop, closures, promises, memory leaks','React: rendering, hooks pitfalls, performance, RSC','React Native: bridge vs new architecture, native modules, perf','Mobile security: SSL pinning, root/jailbreak detection, secure storage','Frontend system design: design a dashboard / feed / offline-first app','DSA: arrays, maps, two pointers, BFS/DFS — 2 problems a day','Build & demo one AI project (RAG or agent) on GitHub','Behavioural: 6 STAR stories (conflict, failure, leading, delivery)','Manager round: hiring, underperformer, estimation, stakeholder push-back','Salary negotiation: know your number and market band','Update LinkedIn headline + resume with AI + leadership impact'];
-let done={}; try{done=JSON.parse(localStorage.getItem('prep')||'{}')}catch(e){}
-document.getElementById('checks').innerHTML=PREP.map((p,i)=>`<label class="ck"><input type="checkbox" data-i="${i}" ${done[i]?'checked':''}> ${p}</label>`).join('');
-document.getElementById('checks').addEventListener('change',e=>{done[e.target.dataset.i]=e.target.checked;try{localStorage.setItem('prep',JSON.stringify(done))}catch(_){}});
+// ---------- Load data ----------
+renderApps(); renderProperty();
+Promise.all([
+  fetch('data/jobs.json?' + Date.now()).then(r => r.json()),
+  fetch('data/feeds.json?' + Date.now()).then(r => r.ok ? r.json() : { items: [] }).catch(() => ({ items: [] })),
+]).then(([d, f]) => {
+  JOBS = d.jobs || []; FEEDS = f.items || [];
+  const remote = JOBS.filter(j => j.category === 'remote').length;
+  $('sub').textContent = `Age ${A} · ${JOBS.length} posts (${remote} remote) · updated ${d.updated ? new Date(d.updated).toLocaleString('en-IN') : 'never — run the workflow once'}`;
+  renderJobs(); renderAI(); renderSkills(); renderFeeds();
+}).catch(() => $('sub').textContent = 'Could not load data/jobs.json. Run the GitHub Action once.');
 </script>
 </body>
 </html>
