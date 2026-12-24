@@ -11,7 +11,7 @@ const KEEP_DAYS = 100; // enough for the "last 3 months" filter
 const SKILLS = ['react', 'react native', 'javascript', 'node', 'nodejs', 'typescript', 'frontend', 'front-end', 'front end',
   'mobile', 'ios', 'android', 'full stack', 'fullstack', 'engineering manager', 'tech lead', 'ai', 'llm', 'genai',
   'gen ai', 'generative', 'machine learning', 'ml', 'nlp', 'chatgpt', 'openai', 'claude', 'prompt', 'prompt engineer',
-  'prompt engineering', 'ai trainer', 'rlhf', 'data annotation', 'python', 'cloud', 'devops', 'azure', 'aws',
+  'prompt engineering', 'rag', 'mcp', 'agentic', 'next.js', 'nextjs', 'staff engineer', 'principal engineer', 'ai trainer', 'rlhf', 'data annotation', 'python', 'cloud', 'devops', 'azure', 'aws',
   'tech support', 'technical support', 'it support', 'helpdesk', 'help desk', 'service desk', 'desktop support',
   'support engineer', 'application support', 'customer support', 'customer success', 'qa', 'test automation',
   'weekend', 'part-time', 'part time', 'freelance', 'contract', 'work from home', 'wfh',
@@ -147,13 +147,45 @@ async function adzuna(role) {
 }
 async function jooble(role) {
   try {
-    const d = await (await fetch(`https://jooble.org/api/${JOOBLE_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ keywords: role.q, location: 'India' }), signal: AbortSignal.timeout(30000) })).json();
+    const call = host => fetch(`https://${host}/api/${JOOBLE_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keywords: role.q, location: 'India' }), signal: AbortSignal.timeout(30000) }).then(r => r.json());
+    let d = await call('jooble.org').catch(() => ({}));
+    if (!(d.jobs || []).length) d = await call('in.jooble.org'); // keys can be country-specific
     const r = (d.jobs || []).map(j => india('Jooble', { title: j.title, company: j.company, link: j.link, date: iso(j.updated),
       loc: j.location, type: j.type || '', salary: j.salary || '', tags: [], role: role.id }));
     count('Jooble', r.length); return r;
   } catch (e) { console.error('Jooble fail:', role.q, e.message); return []; }
 }
+// ---- Company career pages: Greenhouse / Lever / Ashby public job boards (no key, free) ----
+// Keeps India-located posts (and remote ones) that match your skills. A wrong / moved board name just returns 0.
+const CITY = /india|bengaluru|bangalore|pune|delhi|noida|gurgaon|gurugram|hyderabad|chennai|mumbai|ncr/i;
+const CAREERS = {
+  greenhouse: ['anthropic', 'stripe', 'databricks', 'postman', 'rubrik', 'twilio', 'okta', 'gitlab', 'cloudflare', 'mongodb',
+    'elastic', 'confluent', 'coinbase', 'airbnb', 'figma', 'dropbox', 'samsara', 'phonepe', 'groww'],
+  lever: ['spotify', 'cred', 'meesho', 'plaid', 'zeta'],
+  ashby: ['openai', 'notion', 'linear', 'cohere', 'perplexity', 'ramp', 'sarvam'],
+};
+const CO = s => s.replace(/(^|-)([a-z])/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase());
+async function board(kind, co) {
+  const u = { greenhouse: `https://boards-api.greenhouse.io/v1/boards/${co}/jobs`, lever: `https://api.lever.co/v0/postings/${co}?mode=json`,
+    ashby: `https://api.ashbyhq.com/posting-api/job-board/${co}` }[kind];
+  try {
+    const d = await (await get(u)).json();
+    const list = kind === 'greenhouse' ? (d.jobs || []).map(j => ({ title: j.title, link: j.absolute_url, date: iso(j.first_published || j.updated_at), loc: j.location?.name || '' }))
+      : kind === 'lever' ? (Array.isArray(d) ? d : []).map(j => ({ title: j.text, link: j.hostedUrl, date: iso(j.createdAt),
+        loc: [j.categories?.location, ...(j.categories?.allLocations || [])].filter(Boolean).join(', '), type: j.categories?.commitment || '', remote: j.workplaceType === 'remote' }))
+      : (d.jobs || []).filter(j => j.isListed !== false).map(j => ({ title: j.title, link: j.jobUrl, date: iso(j.publishedAt),
+        loc: [j.location, ...(j.secondaryLocations || []).map(x => x.location)].filter(Boolean).join(', '), type: j.employmentType || '', remote: !!j.isRemote }));
+    const r = list.filter(j => j.title && j.link).map(j => {
+      const inIndia = CITY.test(j.loc), remote = j.remote || /remote|anywhere/i.test(j.loc);
+      return inIndia || remote ? { title: j.title, company: CO(co), link: j.link, date: j.date, loc: j.loc || 'See post', type: j.type || '',
+        salary: '', tags: [], source: `${CO(kind)} careers`, category: inIndia ? 'india' : 'remote', careers: true } : null;
+    }).filter(Boolean);
+    count(`${CO(kind)} careers`, r.length); return r;
+  } catch (e) { console.error(`Careers fail (${kind}/${co}):`, e.message); return []; }
+}
+const CAREER_JOBS = Object.entries(CAREERS).flatMap(([k, cos]) => cos.map(co => board(k, co)));
+
 const INDIA = [
   ...(ADZUNA_APP_ID && ADZUNA_APP_KEY ? ROLES.map(adzuna) : []),
   ...(JOOBLE_KEY ? ROLES.map(jooble) : []),
@@ -180,7 +212,7 @@ function merge(file, key, fresh) {
 
 (async () => {
   const [jobBatches, feedBatches] = await Promise.all([
-    Promise.all([...GOVT.map(q => rss(q, 'govt')), ...MNC.map(q => rss(q, 'mnc')), ...SOURCES, ...INDIA]),
+    Promise.all([...GOVT.map(q => rss(q, 'govt')), ...MNC.map(q => rss(q, 'mnc')), ...SOURCES, ...CAREER_JOBS, ...INDIA]),
     Promise.all(FEEDS.map(([group, q]) => typeof q === 'string' ? rss(q, 'feed', { group })
       : rssItems(q.rss, { category: 'feed', group, source: q.source }).then(r => (count(q.source, r.length), r.slice(0, 30)))
         .catch(e => (console.error('Feed fail:', q.rss, e.message), [])))),
@@ -189,7 +221,7 @@ function merge(file, key, fresh) {
   const fresh = jobBatches.flat()
     .filter(j => j.title && j.link)
     .map(j => ({ ...j, match: matches(`${j.title} ${(j.tags || []).join(' ')} ${j.type || ''}`) }))
-    .filter(j => j.category !== 'remote' || j.match.length); // remote: only skill matches
+    .filter(j => (j.category !== 'remote' && !j.careers) || j.match.length); // remote + company career pages: only skill matches
 
   const nJobs = merge(JOBS_OUT, 'jobs', fresh);
   const nFeeds = merge(FEEDS_OUT, 'items', feedBatches.flat().filter(j => j.title && j.link));

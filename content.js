@@ -6,7 +6,8 @@ window.CONTENT = {
   // Your current skills (editable in the UI; saved in the browser)
   // From your resume (May 2026): 7+ yrs, Senior Frontend — React, React Native, TypeScript
   mySkills: ['react', 'react native', 'javascript', 'typescript', 'next.js', 'redux', 'node', 'mobile', 'android', 'ios', 'frontend',
-    'graphql', 'rest api', 'git', 'docker', 'aws', 'ci/cd', 'jest', 'agile', 'scrum', 'prompt', 'tech lead'],
+    'graphql', 'rest api', 'git', 'docker', 'aws', 'ci/cd', 'jest', 'agile', 'scrum', 'prompt', 'tech lead',
+    'node.js', 'python', 'genai', 'rag', 'llm', 'mcp'],
 
   // What to learn for a skill that shows up in demand but is not in your list
   skillHelp: {

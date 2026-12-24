@@ -26,6 +26,8 @@ The same content is in the Job Radar app under **Interview prep** (with progress
 
 ## More
 
+- [Backend concepts in simple language](concepts-backend.md)
+- [Frontend concepts in simple language](concepts-frontend.md)
 - [Library — free resources by skill](library.md)
 - [Roadmaps + Forward Deployed Engineer checklist](roadmaps.md)
 

@@ -70,6 +70,9 @@ details.acc[open]>summary::before{transform:rotate(90deg)}
 .concept .links a{font-size:.78rem;border:1px solid var(--line);border-radius:10px;padding:0 8px;color:var(--ink);text-decoration:none}
 .concept .links a:hover{border-color:var(--ink)}
 .concept.done>span:not(.links){color:var(--mute);text-decoration:line-through}
+.cx{background:var(--sheet);border-radius:8px;padding:8px 10px;margin:4px 0 2px;font-size:.92rem}
+.cx b{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-right:6px}
+.concept code,.cx code{background:var(--line);border-radius:4px;padding:0 4px;font-size:.85em}
 #speakOut{min-height:90px;background:var(--sheet);border-radius:8px;padding:12px;white-space:pre-wrap}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
@@ -94,6 +97,7 @@ details.acc[open]>summary::before{transform:rotate(90deg)}
   <button role="tab" data-t="elig">Govt eligibility</button>
   <button role="tab" data-t="portals">Portals</button>
   <button role="tab" data-t="prep">Interview prep</button>
+  <button role="tab" data-t="concepts">Concepts</button>
 </div></nav>
 <main>
 
@@ -104,6 +108,9 @@ details.acc[open]>summary::before{transform:rotate(90deg)}
       <option value="today">Today</option><option value="7" selected>Last week</option><option value="month">This month</option>
       <option value="90">Last 3 months</option><option value="all">All</option></select>
     <select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="match">Best match for me</option><option value="pay">Salary shown first</option></select>
+    <select id="city" aria-label="City"><option value="">Any location</option><option value="bengaluru|bangalore">Bengaluru</option><option value="pune">Pune</option>
+      <option value="delhi|noida|gurgaon|gurugram|ghaziabad|faridabad|ncr">Delhi NCR</option><option value="hyderabad">Hyderabad</option><option value="mumbai|navi mumbai|thane">Mumbai</option><option value="chennai">Chennai</option><option value="remote|anywhere|worldwide|work from home|wfh">Remote / WFH</option></select>
+    <select id="level" aria-label="Seniority"><option value="">Any level</option><option value="senior|sr\.|lead|staff|principal|architect|manager|head">Senior and above</option><option value="staff|principal|architect|distinguished">Staff / Principal</option><option value="lead|manager|head|director">Lead / Manager</option></select>
     <label><input type="checkbox" id="india"> India / worldwide only</label>
   </div>
   <div class="pills" id="kinds" role="group" aria-label="Job type"></div>
@@ -313,11 +320,24 @@ details.acc[open]>summary::before{transform:rotate(90deg)}
   <div id="prepAcc" style="margin-top:10px"></div>
   <p class="note">Every concept links to free public docs (Claude docs, MDN, react.dev, javascript.info, GeeksforGeeks, Tech Interview Handbook…). The same list is in the repo's <code>docs/</code> folder as one Markdown file per skill. Progress saves in this browser.</p>
 </section>
+
+<section id="concepts">
+  <div class="bar">
+    <input id="cxQ" type="search" placeholder="Find: rate limiting, caching, closures, RAG, CORS…" aria-label="Find a concept">
+    <select id="cxSide" aria-label="Side"><option value="">Backend + frontend</option><option value="backend">Backend</option><option value="frontend">Frontend</option></select>
+    <select id="cxShow" aria-label="Show"><option value="">All</option><option value="todo">Not understood yet</option><option value="done">Understood</option></select>
+    <button class="btn" id="cxOpen">Expand all</button><button class="btn" id="cxClose">Collapse all</button>
+  </div>
+  <div class="barrow have" style="grid-template-columns:120px 1fr 110px"><span>Understood</span><div class="track"><div class="fill" id="cxBar"></div></div><span class="meta" id="cxPct"></span></div>
+  <div id="cxAcc" style="margin-top:10px"></div>
+  <p class="note">Each concept: what it is in simple words, a real-life example, and free links to read more. Tick it when you can explain it to someone else in 1 minute — that is the interview test. Also in the repo as <code>docs/concepts-backend.md</code> and <code>docs/concepts-frontend.md</code>.</p>
+</section>
 </main>
 
 <script src="content.js"></script>
 <script src="roles.js"></script>
 <script src="prep.js"></script>
+<script src="concepts.js"></script>
 <script>
 const C = window.CONTENT;
 const $ = id => document.getElementById(id);
@@ -367,6 +387,7 @@ const COLOR = { govt: 'var(--govt)', remote: 'var(--remote)', mnc: 'var(--mnc)',
 
 let JOBS = [], FEEDS = [], kind = '';
 let MY = store('mySkills') || C.mySkills;
+if ((store('skillsV') || 1) < 2) { MY = [...new Set([...MY, 'next.js', 'node.js', 'python', 'genai', 'rag', 'llm', 'mcp'])]; store('mySkills', MY); store('skillsV', 2); }
 const skillRe = s => new RegExp(`(^|[^a-z])${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i');
 const myScore = j => MY.filter(s => skillRe(s).test(textOf(j))).length;
 const payNum = s => { const m = String(s || '').replace(/,/g, '').match(/\d+(\.\d+)?k?/gi); if (!m) return 0;
@@ -403,7 +424,9 @@ function jobCard(j) {
 let SHOWN = [];
 function filtered() {
   const q = $('q').value.toLowerCase().trim(), cut = since($('days').value), india = $('india').checked;
-  return JOBS.filter(j => new Date(j.date) >= cut && (!q || textOf(j).toLowerCase().includes(q)) && (!india || INDIA_OK.test(j.loc || '')));
+  const city = $('city').value && new RegExp($('city').value, 'i'), lvl = $('level').value && new RegExp(`\\b(${$('level').value})`, 'i');
+  return JOBS.filter(j => new Date(j.date) >= cut && (!q || textOf(j).toLowerCase().includes(q)) && (!india || INDIA_OK.test(j.loc || ''))
+    && (!city || city.test(`${j.loc || ''} ${j.title}`)) && (!lvl || lvl.test(j.title)));
 }
 function renderJobs() {
   const base = filtered();
@@ -420,7 +443,7 @@ function renderJobs() {
 $('kinds').onclick = e => { const b = e.target.closest('.pill'); if (b) { kind = b.dataset.k; renderJobs(); } };
 document.addEventListener('click', e => { const b = e.target.closest('.job [data-a]'); if (!b) return; const j = BYID.get(b.dataset.i); if (!j) return;
   if (b.dataset.a === 'open') { if (!APPS[appKey(j)]) setTimeout(() => setApp(j, 'saved'), 0); } else setApp(j, b.dataset.a); });
-['q', 'days', 'sort', 'india'].forEach(id => $(id).addEventListener('input', renderJobs));
+['q', 'days', 'sort', 'india', 'city', 'level'].forEach(id => $(id).addEventListener('input', renderJobs));
 
 // ---------- AI roles ----------
 const normTitle = t => t.split(/ [—–-] | \| | at /)[0].replace(/\(.*?\)|\[.*?\]/g, '').replace(/\d+\s*%/g, '').replace(/\b(sr|senior|junior|jr|staff|principal|remote|i{1,3}|[0-9]+)\b\.?/gi, '').replace(/\s+/g, ' ').replace(/^[^A-Za-z]+|[^A-Za-z)+#]+$/g, '').trim();
@@ -736,6 +759,34 @@ $('prepOpen').onclick = () => { OPEN = new Set(['plan', ...PREP_TOPICS.map(t => 
 $('prepClose').onclick = () => { OPEN = new Set(); store('prepOpen', []); renderPrep(); };
 ['prepQ', 'prepShow'].forEach(id => $(id).addEventListener('input', renderPrep));
 renderPrep();
+
+// ---------- Concepts (backend + frontend, plain language) ----------
+let CXD = store('cxDone') || {}, CXO = new Set(store('cxOpen') || []);
+const code = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+function renderConcepts() {
+  const q = $('cxQ').value.toLowerCase().trim(), side = $('cxSide').value, show = $('cxShow').value;
+  let all = 0, fin = 0, html = '', last = '';
+  for (const t of CONCEPTS) {
+    const rows = t.items.map(([n, s, ex, links], i) => ({ n, s, ex, links, i, d: !!CXD[`${t.id}.${i}`] }));
+    const k = rows.filter(r => r.d).length; all += rows.length; fin += k;
+    if (side && t.side !== side) continue;
+    const vis = rows.filter(r => (!q || `${r.n} ${r.s} ${r.ex} ${t.area}`.toLowerCase().includes(q)) && (!show || (show === 'done') === r.d));
+    if (!vis.length) continue;
+    if (t.side !== last) { html += `<h2>${t.side === 'backend' ? 'Backend' : 'Frontend'} concepts</h2>`; last = t.side; }
+    html += `<details class="acc" data-id="${t.id}" ${q || show || CXO.has(t.id) ? 'open' : ''}><summary>${esc(t.area)}<span class="sm">${k}/${rows.length}<span class="mini"><i style="width:${Math.round(k / rows.length * 100)}%"></i></span></span></summary>
+      <div class="body"><p class="why">${esc(t.why)}</p>${vis.map(r => `<div class="concept"><input type="checkbox" id="cx-${t.id}-${r.i}" data-k="${t.id}.${r.i}" ${r.d ? 'checked' : ''}><label for="cx-${t.id}-${r.i}" style="cursor:pointer"><b>${esc(r.n)}</b>${r.d ? ' <span class="pc">understood</span>' : ''} — ${code(r.s)}</label>
+        <span class="links" style="display:block"><div class="cx"><b>Example</b>${code(r.ex)}</div>${r.links.map(([l, u]) => `<a target="_blank" rel="noopener" href="${url(u)}">${esc(l)}</a>`).join(' ')}</span></div>`).join('')}</div></details>`;
+  }
+  $('cxAcc').innerHTML = html || '<p class="meta">No concepts match.</p>';
+  $('cxBar').style.width = Math.round(fin / all * 100) + '%'; $('cxPct').textContent = `${fin}/${all} concepts`;
+}
+$('cxAcc').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; CXD[k] = e.target.checked; store('cxDone', CXD); renderConcepts(); });
+$('cxAcc').addEventListener('toggle', e => { const d = e.target; if (!d.dataset?.id || $('cxQ').value || $('cxShow').value) return;
+  d.open ? CXO.add(d.dataset.id) : CXO.delete(d.dataset.id); store('cxOpen', [...CXO]); }, true);
+$('cxOpen').onclick = () => { CXO = new Set(CONCEPTS.map(t => t.id)); store('cxOpen', [...CXO]); renderConcepts(); };
+$('cxClose').onclick = () => { CXO = new Set(); store('cxOpen', []); renderConcepts(); };
+['cxQ', 'cxSide', 'cxShow'].forEach(id => $(id).addEventListener('input', renderConcepts));
+renderConcepts();
 
 // ---------- Load data ----------
 renderApps(); renderProperty();
