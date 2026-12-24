@@ -1,6 +1,7 @@
 // Daily fetcher — Node 18+, zero dependencies, zero cost (free public APIs + RSS, no keys).
 // Writes data/jobs.json (job posts + hiring news) and data/feeds.json (AI blogs, career and property news).
 const fs = require('fs');
+const { ROLES } = require('../roles.js');
 const JOBS_OUT = 'data/jobs.json';
 const FEEDS_OUT = 'data/feeds.json';
 const KEEP_DAYS = 100; // enough for the "last 3 months" filter
@@ -13,7 +14,11 @@ const SKILLS = ['react', 'react native', 'javascript', 'node', 'nodejs', 'typesc
   'prompt engineering', 'ai trainer', 'rlhf', 'data annotation', 'python', 'cloud', 'devops', 'azure', 'aws',
   'tech support', 'technical support', 'it support', 'helpdesk', 'help desk', 'service desk', 'desktop support',
   'support engineer', 'application support', 'customer support', 'customer success', 'qa', 'test automation',
-  'weekend', 'part-time', 'part time', 'freelance', 'contract'];
+  'weekend', 'part-time', 'part time', 'freelance', 'contract', 'work from home', 'wfh',
+  // MBA Finance, BPO, writing
+  'finance', 'financial analyst', 'fp&a', 'accounting', 'accountant', 'credit analyst', 'equity research', 'investment analyst',
+  'bpo', 'call center', 'customer service', 'chat support', 'email support', 'non voice', 'virtual assistant', 'data entry',
+  'content writer', 'copywriter', 'technical writer', 'writer', 'email marketing'];
 
 // Government / bank / PSU — Google News RSS (free, no key)
 const GOVT = [
@@ -26,7 +31,8 @@ const GOVT = [
 const MNC = ['AI engineer hiring India', 'TCS Accenture Infosys new AI roles', 'engineering manager hiring India',
   'React Native developer hiring India', 'GCC India hiring frontend', 'prompt engineer hiring', 'AI trainer jobs remote',
   'remote tech support jobs India', 'work from home IT jobs India', 'weekend part time remote jobs India',
-  'global companies hiring remote India', 'AI jobs salary India'];
+  'global companies hiring remote India', 'AI jobs salary India', 'MBA finance jobs hiring India',
+  'BPO hiring work from home India', 'content writer jobs work from home India', 'part time jobs work from home India'];
 
 // Non-job feeds -> data/feeds.json  [group, query or {rss}]
 const FEEDS = [
@@ -67,7 +73,7 @@ const iso = v => { if (v == null || v === '') return new Date().toISOString();
   const n = Number(v); const d = Number.isFinite(n) ? new Date(n < 1e12 ? n * 1000 : n) : new Date(v);
   return isNaN(d) ? new Date().toISOString() : d.toISOString(); };
 const arr = v => Array.isArray(v) ? v.map(String) : typeof v === 'string' && v ? v.split(',').map(s => s.trim()) : [];
-const money = (min, max, cur = '') => (min || max) ? `${cur ? cur + ' ' : ''}${[min, max].filter(Boolean).map(Number).map(n => n.toLocaleString('en-US')).join('–')}` : '';
+const money = (min, max, cur = '') => (min || max) ? `${cur ? cur + ' ' : ''}${[min, max].filter(Boolean).map(Number).map(n => n.toLocaleString(cur === 'INR' ? 'en-IN' : 'en-US')).join('–')}` : '';
 const COUNTS = {};
 const count = (src, n) => { COUNTS[src] = (COUNTS[src] || 0) + n; };
 
@@ -123,6 +129,37 @@ const SOURCES = [
     })()),
 ];
 
+// ---- India jobs, PAN India (free API keys; skipped when the key is not set) ----
+// Adzuna: free key at developer.adzuna.com -> GitHub secrets ADZUNA_APP_ID, ADZUNA_APP_KEY
+// Jooble: free key at jooble.org/api/about    -> GitHub secret JOOBLE_KEY
+const { ADZUNA_APP_ID, ADZUNA_APP_KEY, JOOBLE_KEY } = process.env;
+const india = (name, j) => ({ ...j, source: name, category: 'india', title: clean(j.title), company: clean(j.company), loc: clean(j.loc) || 'India' });
+async function adzuna(role) {
+  const u = `https://api.adzuna.com/v1/api/jobs/in/search/1?app_id=${ADZUNA_APP_ID}&app_key=${ADZUNA_APP_KEY}&results_per_page=50`
+    + `&what=${encodeURIComponent(role.q)}&max_days_old=30&sort_by=date&content-type=application/json`;
+  try {
+    const d = await (await get(u)).json();
+    const r = (d.results || []).map(j => india('Adzuna', { title: j.title, company: j.company?.display_name, link: j.redirect_url,
+      date: iso(j.created), loc: j.location?.display_name, type: [j.contract_time, j.contract_type].filter(Boolean).join(', ').replace(/_/g, ' '),
+      salary: money(Math.round(j.salary_min || 0), Math.round(j.salary_max || 0), 'INR'), tags: [j.category?.label].filter(Boolean), role: role.id }));
+    count('Adzuna', r.length); return r;
+  } catch (e) { console.error('Adzuna fail:', role.q, e.message); return []; }
+}
+async function jooble(role) {
+  try {
+    const d = await (await fetch(`https://jooble.org/api/${JOOBLE_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keywords: role.q, location: 'India' }), signal: AbortSignal.timeout(30000) })).json();
+    const r = (d.jobs || []).map(j => india('Jooble', { title: j.title, company: j.company, link: j.link, date: iso(j.updated),
+      loc: j.location, type: j.type || '', salary: j.salary || '', tags: [], role: role.id }));
+    count('Jooble', r.length); return r;
+  } catch (e) { console.error('Jooble fail:', role.q, e.message); return []; }
+}
+const INDIA = [
+  ...(ADZUNA_APP_ID && ADZUNA_APP_KEY ? ROLES.map(adzuna) : []),
+  ...(JOOBLE_KEY ? ROLES.map(jooble) : []),
+];
+if (!INDIA.length) console.log('India job APIs skipped: add ADZUNA_APP_ID/ADZUNA_APP_KEY and/or JOOBLE_KEY secrets (free).');
+
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const matches = t => SKILLS.filter(s => new RegExp(`\\b${esc(s)}\\b`, 'i').test(t));
 
@@ -143,7 +180,7 @@ function merge(file, key, fresh) {
 
 (async () => {
   const [jobBatches, feedBatches] = await Promise.all([
-    Promise.all([...GOVT.map(q => rss(q, 'govt')), ...MNC.map(q => rss(q, 'mnc')), ...SOURCES]),
+    Promise.all([...GOVT.map(q => rss(q, 'govt')), ...MNC.map(q => rss(q, 'mnc')), ...SOURCES, ...INDIA]),
     Promise.all(FEEDS.map(([group, q]) => typeof q === 'string' ? rss(q, 'feed', { group })
       : rssItems(q.rss, { category: 'feed', group, source: q.source }).then(r => (count(q.source, r.length), r.slice(0, 30)))
         .catch(e => (console.error('Feed fail:', q.rss, e.message), [])))),

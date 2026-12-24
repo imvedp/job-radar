@@ -3,7 +3,7 @@
 // GitHub Action (GitHub Pages) into .cache/. If that fails and Node 18+ is available, it runs scripts/fetch.js locally.
 const http = require('http'), https = require('https'), fs = require('fs'), path = require('path');
 const { execFile } = require('child_process');
-const ROOT = path.join(__dirname, '..'), CACHE = path.join(ROOT, '.cache');
+const ROOT = path.join(__dirname, '..'), CACHE = path.join(ROOT, '.cache'), RESUMES = path.join(ROOT, 'resumes');
 const PORT = Number(process.env.PORT) || 8787;
 const PAGES = process.env.PAGES_URL || 'https://imvedp.github.io/job-radar';
 const FILES = ['jobs.json', 'feeds.json'];
@@ -39,8 +39,51 @@ async function refresh() {
   }
 }
 
+// ---- Resumes: private, local only (resumes/ is gitignored and never published) ----
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthYear = d => `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+function listResumes() {
+  fs.mkdirSync(RESUMES, { recursive: true });
+  return fs.readdirSync(RESUMES).filter(f => /\.(pdf|docx?|rtf|txt|html?)$/i.test(f)).map(f => {
+    const st = fs.statSync(path.join(RESUMES, f)), m = f.match(/^Resume - ([A-Z][a-z]{2} \d{4}) - (.+)$/);
+    const label = m ? m[1] : monthYear(st.mtime);
+    return { file: f, label: `Resume – ${label}`, original: m ? m[2] : f, ext: path.extname(f).slice(1).toLowerCase(), at: st.mtime,
+      sort: m ? new Date(`1 ${m[1]}`).getTime() : st.mtime.getTime() };
+  }).sort((a, b) => b.sort - a.sort);
+}
+const textutil = (file, fmt, res) => execFile('/usr/bin/textutil', ['-convert', fmt, '-stdout', file], { maxBuffer: 20e6 }, (err, out) => {
+  if (err) { res.writeHead(415); return res.end('Preview needs macOS textutil; download the file instead.'); }
+  res.writeHead(200, { 'Content-Type': fmt === 'html' ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(out);
+});
+function resumes(req, res, p) {
+  if (p === '/resumes/list.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(listResumes())); }
+  if (p === '/resumes/upload' && req.method === 'POST') {
+    const q = new URL(req.url, 'http://x').searchParams, [y, mo] = (q.get('month') || '').split('-').map(Number);
+    const base = path.basename(q.get('name') || 'resume.pdf').replace(/[^\w .()-]/g, '_');
+    if (!/\.(pdf|docx?|rtf|txt)$/i.test(base)) { res.writeHead(400); return res.end('Only PDF, DOC, DOCX, RTF or TXT'); }
+    const label = y && mo ? `${MONTHS[mo - 1]} ${y}` : monthYear(new Date());
+    const chunks = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size > 10e6) req.destroy(); else chunks.push(c); });
+    req.on('end', () => { fs.mkdirSync(RESUMES, { recursive: true });
+      fs.writeFileSync(path.join(RESUMES, `Resume - ${label} - ${base}`), Buffer.concat(chunks));
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(listResumes())); });
+    return;
+  }
+  const m = p.match(/^\/resumes\/(view|text|file)\/(.+)$/);
+  if (!m) { res.writeHead(404); return res.end(); }
+  const file = path.join(RESUMES, path.basename(m[2]));
+  if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Not found'); }
+  const ext = path.extname(file).toLowerCase();
+  if (m[1] === 'view' && /\.(docx?|rtf)$/.test(ext)) return textutil(file, 'html', res);
+  if (m[1] === 'text') return ext === '.txt' ? fs.createReadStream(file).pipe(res) : /\.(docx?|rtf|html?)$/.test(ext) ? textutil(file, 'txt', res) : (res.writeHead(415), res.end());
+  res.writeHead(200, { 'Content-Type': ext === '.pdf' ? 'application/pdf' : 'application/octet-stream',
+    ...(m[1] === 'file' ? { 'Content-Disposition': `attachment; filename="${path.basename(file).replace(/"/g, '')}"` } : {}) });
+  fs.createReadStream(file).pipe(res);
+}
+
 http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p.startsWith('/resumes/')) return resumes(req, res, p);
   if (p === '/') p = '/index.html';
   const name = path.basename(p);
   let file = p.startsWith('/data/') && FILES.includes(name) ? best(name) : path.join(ROOT, path.normalize(p));
