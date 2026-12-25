@@ -1,6 +1,6 @@
 # Frontend concepts — in simple language
 
-Each concept: what it is, a real-life example, and free links. Generated from `concepts.js` on 2026-12-24.
+Each concept: what it is, a real-life example, and free links. Generated from `concepts.js` on 2026-12-25.
 
 ## Browser & rendering
 
@@ -437,6 +437,75 @@ Ship JS fixes without a store release, and manage versionCode / signing for stor
 **Example:** Expo Updates / CodePush-style OTA for a JS bug fix; native changes still need a Play Store build with a higher versionCode.
 
 - [Expo: EAS Update](https://docs.expo.dev/eas-update/introduction/)
+
+## Frontend system design
+
+> Senior React / React Native rounds ask this instead of (or as well as) backend design.
+
+### How to answer a frontend system design question
+
+Use RADIO: Requirements, Architecture (components), Data model, Interface (APIs), Optimisations.
+
+**Example:** "Design a news feed": requirements (infinite scroll, likes, offline?), components (Feed, Post, Composer), data (normalised store), API (cursor pagination), optimisations (virtualisation, image lazy-load, optimistic likes).
+
+- [GreatFrontEnd: front end system design guide](https://www.greatfrontend.com/front-end-system-design-playbook)
+- [Frontend Interview Handbook](https://www.frontendinterviewhandbook.com/front-end-system-design)
+
+### Design: autocomplete / typeahead component
+
+A search box that suggests results while typing.
+
+**Example:** Debounce input (300 ms), cancel stale requests (AbortController), cache results per query, keyboard navigation (↑ ↓ Enter Esc), highlight matches, ARIA combobox roles, and handle empty / error states.
+
+- [GfG: autocomplete design](https://www.google.com/search?q=geeksforgeeks%20design%20autocomplete%20component%20frontend)
+
+### Design: infinite scrolling feed
+
+Load more items as the user scrolls, smoothly.
+
+**Example:** IntersectionObserver on a sentinel row, cursor pagination, list virtualisation, skeleton loaders, keep scroll position on back navigation, and prefetch the next page.
+
+- [MDN: Intersection Observer](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API)
+
+### Design: offline-first mobile app
+
+The app keeps working with no network and syncs later — your Superman experience.
+
+**Example:** Local DB (Realm/SQLite) is the source of truth for the UI; writes go into an outbox queue; a sync engine retries with backoff, resolves conflicts (server wins / last write wins / merge), and shows sync status.
+
+- [web.dev: offline cookbook](https://web.dev/articles/offline-cookbook)
+
+### Design: real-time dashboard
+
+Charts and numbers that update live.
+
+**Example:** WebSocket or SSE for updates, throttle re-renders (batch every 1 s), normalise data, memoised chart components, pause updates on hidden tabs, and a fallback to polling.
+
+- [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)
+
+### Design: design system / component library
+
+Reusable components shared by many teams.
+
+**Example:** Tokens (colour, spacing, type) → primitives (Button, Input) → patterns; theming, accessibility built in, Storybook docs, semantic versioning, and visual regression tests.
+
+- [Storybook docs](https://storybook.js.org/docs)
+
+### Micro-frontends
+
+Splitting one big web app into separately built and deployed pieces owned by different teams.
+
+**Example:** Checkout team ships its part without waiting for the catalogue team. Module Federation or iframes; costs: duplicated libraries, shared state and consistent design are harder.
+
+- [Martin Fowler: micro frontends](https://martinfowler.com/articles/micro-frontends.html)
+
+### Client-side caching & data fetching
+
+Avoid refetching the same data and keep screens fast.
+
+**Example:** TanStack Query: cache by key, stale-while-revalidate, background refetch, optimistic updates with rollback, and invalidate the "orders" list after creating an order.
+
+- [TanStack Query: overview](https://tanstack.com/query/latest/docs/framework/react/overview)
 
 ## Testing & tooling
 

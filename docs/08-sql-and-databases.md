@@ -2,7 +2,7 @@
 
 > Asked in full-stack, FDE, data and finance roles.
 
-Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-24.
+Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-25.
 
 ## SELECT, JOINs, GROUP BY, HAVING
 

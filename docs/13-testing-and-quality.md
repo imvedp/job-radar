@@ -2,7 +2,7 @@
 
 > Shows engineering maturity in senior rounds.
 
-Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-24.
+Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-25.
 
 ## Unit tests with Jest, mocking
 

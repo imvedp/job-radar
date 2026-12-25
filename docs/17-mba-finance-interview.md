@@ -2,7 +2,7 @@
 
 > For financial analyst, FP&A, credit and fintech roles.
 
-Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-24.
+Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-25.
 
 ## Three financial statements & how they link
 

@@ -2,7 +2,7 @@
 
 > Lead / staff / FDE rounds; know the building blocks.
 
-Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-24.
+Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-25.
 
 ## Scalability basics, latency vs throughput, CAP
 

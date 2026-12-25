@@ -2,7 +2,7 @@
 
 > Senior rounds always probe performance and security.
 
-Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-24.
+Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-25.
 
 ## Core Web Vitals (LCP, INP, CLS)
 

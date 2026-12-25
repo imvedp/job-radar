@@ -1,6 +1,6 @@
 # Backend concepts — in simple language
 
-Each concept: what it is, a real-life example, and free links. Generated from `concepts.js` on 2026-12-24.
+Each concept: what it is, a real-life example, and free links. Generated from `concepts.js` on 2026-12-25.
 
 ## APIs & HTTP
 
@@ -568,6 +568,124 @@ Package the app with everything it needs so it runs the same everywhere.
 **Example:** One Docker image is promoted from dev → QA → prod; only environment variables change.
 
 - [12factor.net](https://12factor.net/)
+
+## System design: method, building blocks & classic questions
+
+> The senior/staff round. Learn the method once, then practise the classic designs.
+
+### How to answer a system design question
+
+A fixed 5-step method: 1) clarify requirements, 2) estimate scale, 3) draw the high-level design, 4) deep-dive the hard parts, 5) discuss trade-offs and failure cases.
+
+**Example:** For "design WhatsApp": ask — 1:1 or groups? read receipts? how many users? Then estimate, draw client → gateway → chat service → message store → push, then go deep on delivery and ordering.
+
+- [System Design Primer: how to approach](https://github.com/donnemartin/system-design-primer#how-to-approach-a-system-design-interview-question)
+- [Tech Interview Handbook: system design](https://www.techinterviewhandbook.org/system-design/)
+
+### Back-of-the-envelope estimation
+
+Quick maths to size the system: users → requests per second → storage → bandwidth.
+
+**Example:** 10 crore daily users × 10 actions = 100 crore requests/day ≈ 12,000 per second (peak ×2–3). 1 KB per message × 100 crore = 1 TB a day → about 365 TB a year, so you need sharding.
+
+- [System Design Primer: back-of-the-envelope](https://github.com/donnemartin/system-design-primer#appendix)
+- [ByteByteGo blog](https://blog.bytebytego.com)
+
+### Consistent hashing
+
+A way to spread keys across servers so that adding or removing a server moves only a small share of keys.
+
+**Example:** With `hash(key) % N`, going from 4 to 5 cache servers moves ~80% of keys (cache storm). With a hash ring, only ~20% move. Used by DynamoDB, Cassandra, CDNs.
+
+- [GfG: consistent hashing](https://www.google.com/search?q=geeksforgeeks%20consistent%20hashing%20system%20design)
+
+### Unique ID generation
+
+Creating IDs that never clash across many servers.
+
+**Example:** Auto-increment fails across shards. Use UUIDs (random, unsortable) or Snowflake IDs (timestamp + machine id + sequence — sortable by time). Order IDs, tweet IDs.
+
+- [GfG: unique id generator](https://www.google.com/search?q=geeksforgeeks%20design%20unique%20id%20generator%20distributed%20system%20snowflake)
+
+### Bloom filter
+
+A tiny structure that answers "definitely not present" or "maybe present" using very little memory.
+
+**Example:** Before hitting the DB to check if a username is taken or a URL was already crawled, ask the Bloom filter — most "no" answers never touch the DB.
+
+- [GfG: bloom filters](https://www.google.com/search?q=geeksforgeeks%20bloom%20filters%20introduction)
+
+### Distributed locks & leader election
+
+Making sure only one server does a job at a time, even with many copies running.
+
+**Example:** The nightly report cron runs on 5 servers — only the one holding a Redis/ZooKeeper lock (with a timeout) runs it. Kubernetes uses leader election the same way.
+
+- [Martin Kleppmann: distributed locking](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)
+
+### Hot keys & data skew
+
+One key gets far more traffic than others and overloads one shard.
+
+**Example:** A celebrity's post gets 1 crore likes in an hour — all on one shard. Fixes: split the counter into N sub-keys and sum them, cache hard, or give hot keys their own shard.
+
+- [GfG: hotspot in system design](https://www.google.com/search?q=geeksforgeeks%20hot%20partition%20hot%20key%20problem%20system%20design)
+
+### Design: URL shortener
+
+Classic warm-up: turn long URLs into short codes and redirect fast.
+
+**Example:** POST long URL → generate a 7-char base62 code (from an ID counter or hash) → store code→URL. GET /abc123 → cache lookup → `301/302` redirect. Discuss custom aliases, expiry, analytics, and read-heavy caching.
+
+- [System Design Primer: Pastebin / bit.ly](https://github.com/donnemartin/system-design-primer#design-pastebincom-or-bitly)
+
+### Design: rate limiter
+
+Build the rate limiting concept as a service.
+
+**Example:** Middleware at the API gateway → Redis counter per key (token bucket via a Lua script so it is atomic) → return 429 + headers. Discuss per-user vs per-IP, distributed counters, and failing open vs closed.
+
+- [GfG: design a rate limiter](https://www.google.com/search?q=geeksforgeeks%20design%20a%20rate%20limiter%20system%20design)
+
+### Design: chat system (WhatsApp)
+
+Real-time messaging for millions of users.
+
+**Example:** WebSocket gateways keep connections; chat service stores messages (Cassandra-style, partitioned by conversation); offline users get push notifications; message IDs give ordering; delivered/read receipts are events.
+
+- [GfG: design WhatsApp](https://www.google.com/search?q=geeksforgeeks%20design%20whatsapp%20messenger%20system%20design)
+
+### Design: news feed / timeline
+
+Show each user the latest posts from people they follow.
+
+**Example:** Fan-out on write (push the post into every follower's feed cache) is fast to read but costly for celebrities; fan-out on read (pull at view time) is the opposite. Real systems mix both.
+
+- [System Design Primer: Twitter timeline](https://github.com/donnemartin/system-design-primer#design-the-twitter-timeline-and-search)
+
+### Design: notification system
+
+Send push, SMS and email reliably at scale.
+
+**Example:** Services publish "notify" events → queue → workers per channel (FCM/APNs, SMS gateway, email) with retries, rate limits, user preferences, templates and a DLQ. Idempotency keys stop duplicates.
+
+- [GfG: notification system design](https://www.google.com/search?q=geeksforgeeks%20design%20notification%20system)
+
+### Design: search autocomplete
+
+Suggest completions as the user types, in under ~100 ms.
+
+**Example:** Precompute top suggestions per prefix (a trie or prefix table) from search logs, cache them close to users, debounce on the client, and refresh popularity offline in batches.
+
+- [GfG: design autocomplete](https://www.google.com/search?q=geeksforgeeks%20design%20search%20autocomplete%20system)
+
+### Design: file storage (Google Drive)
+
+Upload, store, sync and share files.
+
+**Example:** Split files into chunks, store in object storage (S3) with metadata in a DB, upload via pre-signed URLs, dedupe by chunk hash, sync changes with a notification service, CDN for downloads.
+
+- [GfG: design Dropbox](https://www.google.com/search?q=geeksforgeeks%20design%20dropbox%20google%20drive%20system%20design)
 
 ## AI / LLM backend (GenAI, RAG, MCP)
 

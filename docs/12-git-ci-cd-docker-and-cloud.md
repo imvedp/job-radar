@@ -2,7 +2,7 @@
 
 > Ownership of the release pipeline is expected at senior level.
 
-Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-24.
+Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-25.
 
 ## Git: branching, rebase vs merge, conflict resolution
 

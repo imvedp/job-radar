@@ -2,7 +2,7 @@
 
 > For writing / BPO roles and every remote job.
 
-Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-24.
+Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-25.
 
 ## Clear professional emails
 

@@ -2,7 +2,7 @@
 
 > First gate for product companies and FDE roles — 2 problems a day.
 
-Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-24.
+Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-25.
 
 ## Arrays & strings
 

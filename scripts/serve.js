@@ -1,7 +1,7 @@
 // Local server — zero dependencies, works on Node 16+.  Run: node scripts/serve.js  -> http://localhost:8787
 // Keeps data fresh on its own: on start and every 3 hours it downloads the latest data published by the daily
 // GitHub Action (GitHub Pages) into .cache/. If that fails and Node 18+ is available, it runs scripts/fetch.js locally.
-const http = require('http'), https = require('https'), fs = require('fs'), path = require('path');
+const http = require('http'), https = require('https'), fs = require('fs'), path = require('path'), os = require('os');
 const { execFile } = require('child_process');
 const ROOT = path.join(__dirname, '..'), CACHE = path.join(ROOT, '.cache'), RESUMES = path.join(ROOT, 'resumes');
 const PORT = Number(process.env.PORT) || 8787;
@@ -67,6 +67,37 @@ function resumes(req, res, p) {
     req.on('end', () => { fs.mkdirSync(RESUMES, { recursive: true });
       fs.writeFileSync(path.join(RESUMES, `Resume - ${label} - ${base}`), Buffer.concat(chunks));
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(listResumes())); });
+    return;
+  }
+  // Resume builder: cv.json holds the editable resume; save-docx turns the builder's HTML into a real Word file
+  const CV = path.join(RESUMES, 'cv.json');
+  if (p === '/resumes/cv.json' && req.method === 'GET') {
+    if (!fs.existsSync(CV)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return fs.createReadStream(CV).pipe(res);
+  }
+  if ((p === '/resumes/cv' || p === '/resumes/save-docx') && req.method === 'POST') {
+    const chunks = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size > 5e6) req.destroy(); else chunks.push(c); });
+    req.on('end', () => {
+      fs.mkdirSync(RESUMES, { recursive: true });
+      const body = Buffer.concat(chunks).toString('utf8');
+      if (p === '/resumes/cv') {
+        try { JSON.parse(body); } catch (e) { res.writeHead(400); return res.end('Invalid JSON'); }
+        fs.writeFileSync(CV, body); res.writeHead(200); return res.end('saved');
+      }
+      const q = new URL(req.url, 'http://x').searchParams, [y, mo] = (q.get('month') || '').split('-').map(Number);
+      const label = y && mo ? `${MONTHS[mo - 1]} ${y}` : monthYear(new Date());
+      const base = path.basename(q.get('name') || 'Resume').replace(/[^\w .()-]/g, '_').replace(/\.docx?$/i, '');
+      const out = path.join(RESUMES, `Resume - ${label} - ${base}.docx`), tmp = path.join(os.tmpdir(), `jr-cv-${Date.now()}.html`);
+      fs.writeFileSync(tmp, body);
+      execFile('/usr/bin/textutil', ['-convert', 'docx', '-output', out, tmp], err => {
+        fs.unlink(tmp, () => {});
+        if (err) { res.writeHead(415); return res.end('Word export needs macOS textutil'); }
+        if (q.get('keep') === '0') { const buf = fs.readFileSync(out); fs.unlinkSync(out);
+          res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }); return res.end(buf); }
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ file: path.basename(out), list: listResumes() }));
+      });
+    });
     return;
   }
   const m = p.match(/^\/resumes\/(view|text|file)\/(.+)$/);

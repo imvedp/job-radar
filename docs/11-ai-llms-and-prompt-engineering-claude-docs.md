@@ -2,7 +2,7 @@
 
 > Fastest-growing pay band; core of AI Engineer and FDE roles.
 
-Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-24.
+Tick concepts as you master them (free public links only). Generated from `prep.js` on 2026-12-25.
 
 ## How LLMs work: tokens, context windows, models
 

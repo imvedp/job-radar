@@ -73,6 +73,15 @@ details.acc[open]>summary::before{transform:rotate(90deg)}
 .cx{background:var(--sheet);border-radius:8px;padding:8px 10px;margin:4px 0 2px;font-size:.92rem}
 .cx b{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-right:6px}
 .concept code,.cx code{background:var(--line);border-radius:4px;padding:0 4px;font-size:.85em}
+.cvgrid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.25fr);gap:16px;align-items:start;margin-top:10px}
+@media(max-width:900px){.cvgrid{grid-template-columns:1fr}}
+.cvpaper{background:#fff;color:#111;padding:28px 32px;border:1px solid var(--line);border-radius:6px;position:sticky;top:8px;max-height:calc(100vh - 24px);overflow:auto}
+.cvf{display:flex;flex-direction:column;gap:2px;margin:4px 0;flex:1;min-width:140px}.cvf span{font-size:.78rem;color:var(--mute)}
+.cvf input,.cvf textarea{width:100%;box-sizing:border-box}
+.cvrow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.cvtools{display:flex;gap:4px;margin-bottom:4px}.cvtools .btn{padding:2px 8px}
+.cventry{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+@media print{body.pcv *{visibility:hidden}body.pcv #cvPrev,body.pcv #cvPrev *{visibility:visible}
+  body.pcv #cvPrev{position:absolute;left:0;top:0;width:100%;max-height:none;overflow:visible;border:0;padding:0}@page{margin:12mm}}
 #speakOut{min-height:90px;background:var(--sheet);border-radius:8px;padding:12px;white-space:pre-wrap}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
@@ -136,6 +145,8 @@ details.acc[open]>summary::before{transform:rotate(90deg)}
 </section>
 
 <section id="resume">
+  <div class="pills" id="resMode" role="group" aria-label="Resume mode"><button class="pill" data-m="files" aria-pressed="true">My resumes</button><button class="pill" data-m="build" aria-pressed="false">Resume builder — edit, download, share</button></div>
+  <div id="resFiles">
   <div class="bar">
     <select id="resSel" aria-label="Choose resume" style="flex:1;min-width:220px"></select>
     <a class="btn" id="resOpen" target="_blank" rel="noopener">Open in new tab</a>
@@ -153,6 +164,26 @@ details.acc[open]>summary::before{transform:rotate(90deg)}
     <button class="btn primary" id="resUp">Upload</button>
   </div>
   <p class="note" id="resNote"></p>
+  </div>
+  <div id="resBuild" hidden>
+    <div class="bar">
+      <button class="btn primary" id="cvPdf">Download PDF</button><button class="btn" id="cvWord">Download Word</button>
+      <button class="btn" id="cvVersion">Save as new version</button><button class="btn" id="cvShare">Share…</button><button class="btn" id="cvTxt">Copy as text</button>
+      <button class="btn" id="cvExport">Export data</button><label class="btn">Import data<input type="file" id="cvImport" accept=".json" hidden></label><button class="btn" id="cvReset">Reset</button>
+    </div>
+    <p class="meta" id="cvMsg">Edits save automatically.</p>
+    <div class="card"><b>Add a skill</b>
+      <div class="bar"><input id="cvSkill" placeholder="e.g. RAG, MCP, Next.js" aria-label="Skill to add"><select id="cvGrp" aria-label="Skill group"></select><button class="btn" id="cvAddSkill">Add</button></div>
+      <div class="pills" id="cvSug"></div></div>
+    <details class="acc"><summary>Send by email (Gmail) or share</summary><div class="body">
+      <div class="bar"><input id="cvTo" type="email" placeholder="recruiter@company.com" aria-label="To" style="flex:1"><input id="cvSubj" placeholder="Subject" aria-label="Subject" style="flex:2"></div>
+      <textarea id="cvBody" rows="7" style="width:100%" aria-label="Message" placeholder="Message (filled in for you when you open Gmail)"></textarea>
+      <div class="bar"><button class="btn primary" id="cvGmail">Open in Gmail</button><button class="btn" id="cvMailto">Other email app</button>
+        <a class="btn" href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener">Open Gmail inbox</a></div>
+      <p class="note">Gmail opens in a new tab with To, Subject and Message filled in. A link can't attach files, so download the resume first and drag it into the email — or use "Share…", which sends the file straight to Gmail / WhatsApp on phones and tablets.</p>
+    </div></details>
+    <div class="cvgrid"><div id="cvForm"></div><div><div class="cvpaper" id="cvPrev"></div></div></div>
+  </div>
 </section>
 
 <section id="library">
@@ -802,5 +833,6 @@ Promise.all([
   renderJobs(); renderAI(); renderSkills(); renderFeeds(); renderRoles();
 }).catch(() => $('sub').textContent = 'Could not load data/jobs.json. Run the GitHub Action once.');
 </script>
+<script src="resume-builder.js"></script>
 </body>
 </html>
