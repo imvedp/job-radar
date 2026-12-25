@@ -159,15 +159,15 @@ async function jooble(role) {
 // ---- Company career pages: Greenhouse / Lever / Ashby public job boards (no key, free) ----
 // Keeps India-located posts (and remote ones) that match your skills. A wrong / moved board name just returns 0.
 const CITY = /india|bengaluru|bangalore|pune|delhi|noida|gurgaon|gurugram|hyderabad|chennai|mumbai|ncr/i;
-const CAREERS = {
-  greenhouse: ['anthropic', 'stripe', 'databricks', 'postman', 'rubrik', 'twilio', 'okta', 'gitlab', 'cloudflare', 'mongodb',
-    'elastic', 'confluent', 'coinbase', 'airbnb', 'figma', 'dropbox', 'samsara', 'phonepe', 'groww'],
-  lever: ['spotify', 'cred', 'meesho', 'plaid', 'zeta'],
-  ashby: ['openai', 'notion', 'linear', 'cohere', 'perplexity', 'ramp', 'sarvam'],
-  smartrecruiters: ['Visa', 'BoschGroup', 'ServiceNow', 'Experian', 'Freshworks', 'DeliveryHero', 'Sixt'], // case-sensitive company ids
-  recruitee: ['hasura', 'productboard', 'mollie', 'bitpanda', 'toggl'],
+const CAREERS = { // names checked 25 Dec 2026 (all return India posts or remote posts)
+  greenhouse: ['anthropic', 'stripe', 'databricks', 'rubrik', 'twilio', 'okta', 'gitlab', 'cloudflare', 'mongodb', 'elastic', 'coinbase',
+    'airbnb', 'figma', 'dropbox', 'samsara', 'groww', 'zscaler', 'druva', 'inmobi', 'hackerrank', 'agoda', 'netskope', 'datadog'],
+  lever: ['cred', 'meesho', 'zeta', 'mindtickle', 'paytm'],
+  ashby: ['openai', 'notion', 'linear', 'cohere', 'perplexity', 'ramp', 'sarvam', 'atlan', 'snowflake'],
+  smartrecruiters: ['BoschGroup', 'Experian', 'Freshworks', 'Sixt'], // case-sensitive company ids
+  recruitee: [], // supported; add a company's subdomain here (none of the first picks had a Recruitee board)
 };
-const CO = s => ({ smartrecruiters: 'SmartRecruiters', BoschGroup: 'Bosch', DeliveryHero: 'Delivery Hero' })[s]
+const CO = s => ({ smartrecruiters: 'SmartRecruiters', BoschGroup: 'Bosch', openai: 'OpenAI', mongodb: 'MongoDB', gitlab: 'GitLab', hackerrank: 'HackerRank', inmobi: 'InMobi', cred: 'CRED' })[s]
   || s.replace(/(^|-)([a-z])/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase());
 async function board(kind, co) {
   const u = { greenhouse: `https://boards-api.greenhouse.io/v1/boards/${co}/jobs`, lever: `https://api.lever.co/v0/postings/${co}?mode=json`,
@@ -265,12 +265,15 @@ const INDIA = [
 ];
 if (!INDIA.length) console.log('India job APIs skipped: add ADZUNA_APP_ID/ADZUNA_APP_KEY, JOOBLE_KEY and/or RAPIDAPI_KEY secrets (free).');
 
+const ANY_ROLE = new RegExp(ROLES.map(r => `(?:${r.re})`).join('|'), 'i');
+const NOT_INDIA = { test: l => /united states|\busa\b|canada|united kingdom|australia/i.test(l) || /, [A-Z]{2}$/.test(l) }; // ", IN" = Indiana, not India
+const indiaOk = j => j.category !== 'india' || j.careers || (ANY_ROLE.test(j.title) && !NOT_INDIA.test(j.loc || '')); // India APIs: real roles, really India
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const matches = t => SKILLS.filter(s => new RegExp(`\\b${esc(s)}\\b`, 'i').test(t));
 
 const keyOf = j => `${j.title} ${j.company || ''}`.toLowerCase().replace(/[—–-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
-function merge(file, key, fresh) {
-  const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8'))[key] || [] : [];
+function merge(file, key, fresh, keep = () => true) {
+  const old = (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8'))[key] || [] : []).filter(keep);
   const cutoff = Date.now() - KEEP_DAYS * 864e5, now = new Date().toISOString(), seen = new Map();
   for (const j of [...fresh, ...old]) { // fresh first so updated fields win
     const k = keyOf(j);
@@ -294,9 +297,10 @@ function merge(file, key, fresh) {
   const fresh = jobBatches.flat()
     .filter(j => j.title && j.link)
     .map(j => ({ ...j, match: matches(`${j.title} ${(j.tags || []).join(' ')} ${j.type || ''}`) }))
-    .filter(j => (j.category !== 'remote' && !j.careers) || j.match.length); // remote + company career pages: only skill matches
+    .filter(j => (j.category !== 'remote' && !j.careers) || j.match.length) // remote + company career pages: only skill matches
+    .filter(indiaOk);
 
-  const nJobs = merge(JOBS_OUT, 'jobs', fresh);
+  const nJobs = merge(JOBS_OUT, 'jobs', fresh, indiaOk);
   const nFeeds = merge(FEEDS_OUT, 'items', feedBatches.flat().filter(j => j.title && j.link));
   fs.writeFileSync(QUOTA_OUT, JSON.stringify(QUOTA));
   console.log('Per source this run:', JSON.stringify(COUNTS), '| RapidAPI used this month:', JSON.stringify(QUOTA));
