@@ -108,9 +108,8 @@ details.acc[open]>summary::before{transform:rotate(90deg)}
       <option value="today">Today</option><option value="7" selected>Last week</option><option value="month">This month</option>
       <option value="90">Last 3 months</option><option value="all">All</option></select>
     <select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="match">Best match for me</option><option value="pay">Salary shown first</option></select>
-    <select id="city" aria-label="City"><option value="">Any location</option><option value="bengaluru|bangalore">Bengaluru</option><option value="pune">Pune</option>
-      <option value="delhi|noida|gurgaon|gurugram|ghaziabad|faridabad|ncr">Delhi NCR</option><option value="hyderabad">Hyderabad</option><option value="mumbai|navi mumbai|thane">Mumbai</option><option value="chennai">Chennai</option><option value="remote|anywhere|worldwide|work from home|wfh">Remote / WFH</option></select>
-    <select id="level" aria-label="Seniority"><option value="">Any level</option><option value="senior|sr\.|lead|staff|principal|architect|manager|head">Senior and above</option><option value="staff|principal|architect|distinguished">Staff / Principal</option><option value="lead|manager|head|director">Lead / Manager</option></select>
+    <select id="city" aria-label="Where"><option value="">PAN India + anywhere (remote)</option><option value="in">PAN India only</option><option value="rm">Anywhere — remote / WFH only</option></select>
+    <select id="level" aria-label="Seniority"><option value="">Any level</option><option value="mid">Mid-level</option><option value="senior|sr\.|lead|staff|principal|architect|manager|head">Senior and above</option><option value="staff|principal|architect|distinguished">Staff / Principal</option><option value="lead|manager|head|director">Lead / Manager</option></select>
     <label><input type="checkbox" id="india"> India / worldwide only</label>
   </div>
   <div class="pills" id="kinds" role="group" aria-label="Job type"></div>
@@ -124,7 +123,7 @@ details.acc[open]>summary::before{transform:rotate(90deg)}
   <div id="roleGroups"></div>
   <div class="bar">
     <select id="rExp" aria-label="Experience"></select>
-    <input id="rLoc" placeholder="PAN India, or a city (e.g. Noida)" aria-label="Location" style="flex:1;min-width:180px">
+    <select id="rLoc" aria-label="Where"><option value="">PAN India</option><option value="anywhere">Anywhere (remote / WFH)</option></select>
     <select id="rMode" aria-label="Work mode"><option value="">Any work mode</option><option value="wfh">Work from home / remote</option><option value="pt">Part-time / weekend / contract</option></select>
     <select id="rDays" aria-label="Posted within"><option value="today">Today</option><option value="7">Last week</option><option value="month" selected>This month</option><option value="90">Last 3 months</option></select>
   </div>
@@ -424,9 +423,12 @@ function jobCard(j) {
 let SHOWN = [];
 function filtered() {
   const q = $('q').value.toLowerCase().trim(), cut = since($('days').value), india = $('india').checked;
-  const city = $('city').value && new RegExp($('city').value, 'i'), lvl = $('level').value && new RegExp(`\\b(${$('level').value})`, 'i');
+  const where = $('city').value, lv = $('level').value, SENIOR = /\b(senior|sr\.?|lead|staff|principal|architect|manager|head|director|vp|chief|cto)\b/i;
+  const lvl = lv && lv !== 'mid' && new RegExp(`\\b(${lv})`, 'i');
+  const isRemote = j => j.category === 'remote' || /remote|anywhere|worldwide|work from home|wfh/i.test(`${j.loc || ''} ${j.type || ''}`);
   return JOBS.filter(j => new Date(j.date) >= cut && (!q || textOf(j).toLowerCase().includes(q)) && (!india || INDIA_OK.test(j.loc || ''))
-    && (!city || city.test(`${j.loc || ''} ${j.title}`)) && (!lvl || lvl.test(j.title)));
+    && (!where || (where === 'in' ? j.category === 'india' || /india/i.test(j.loc || '') : isRemote(j)))
+    && (!lvl || lvl.test(j.title)) && (lv !== 'mid' || !SENIOR.test(j.title)));
 }
 function renderJobs() {
   const base = filtered();
@@ -592,7 +594,7 @@ $('roleGroups').innerHTML = [...new Set(ROLES.map(r => r.group))].map(g => `<div
 $('roleGroups').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const id = b.dataset.r;
   MYROLES = MYROLES.includes(id) ? MYROLES.filter(x => x !== id) : [...MYROLES, id]; b.setAttribute('aria-pressed', MYROLES.includes(id)); store('roles', MYROLES); renderRoles(); };
 ['rExp', 'rLoc', 'rMode', 'rDays'].forEach(id => $(id).addEventListener('input', () => { store('rExp', $('rExp').value); renderRoles(); }));
-const LI_EXP = { '': '', 0: '1%2C2', 2: '2', 4: '3', 7: '4', 10: '4%2C5' };
+const LI_EXP = { '': '', 0: '1%2C2', 2: '2', 4: '3', 7: '4', 10: '4%2C5', 15: '5', 20: '5%2C6', 30: '6' };
 function portalLinks(r, exp, city, mode) {
   const wfh = mode === 'wfh', pt = mode === 'pt', loc = city || 'India', cs = city ? '-in-' + city.toLowerCase().trim().replace(/\s+/g, '-') : '';
   const q = r.q + (wfh ? ' work from home' : '') + (pt ? ' part time' : '');
@@ -609,8 +611,8 @@ function portalLinks(r, exp, city, mode) {
   return L;
 }
 function renderRoles() {
-  const sel = ROLES.filter(r => MYROLES.includes(r.id)), exp = $('rExp').value, city = $('rLoc').value.trim(), mode = $('rMode').value;
-  const cityOk = !city || /^(pan )?india$/i.test(city) ? '' : city;
+  const sel = ROLES.filter(r => MYROLES.includes(r.id)), exp = $('rExp').value, cityOk = '';
+  const mode = $('rMode').value || ($('rLoc').value === 'anywhere' ? 'wfh' : '');
   $('roleLinks').innerHTML = sel.length ? sel.map(r => `<div class="card"><h3>${esc(r.name)}</h3><div class="acts">${
     portalLinks(r, exp, cityOk, mode).map(([t, u]) => `<a class="btn" target="_blank" rel="noopener" href="${url(u)}">${esc(t)} ↗</a>`).join('')}</div></div>`).join('')
     : '<p class="meta">Select at least one role above.</p>';

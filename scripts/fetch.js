@@ -164,16 +164,26 @@ const CAREERS = {
     'elastic', 'confluent', 'coinbase', 'airbnb', 'figma', 'dropbox', 'samsara', 'phonepe', 'groww'],
   lever: ['spotify', 'cred', 'meesho', 'plaid', 'zeta'],
   ashby: ['openai', 'notion', 'linear', 'cohere', 'perplexity', 'ramp', 'sarvam'],
+  smartrecruiters: ['Visa', 'BoschGroup', 'ServiceNow', 'Experian', 'Freshworks', 'DeliveryHero', 'Sixt'], // case-sensitive company ids
+  recruitee: ['hasura', 'productboard', 'mollie', 'bitpanda', 'toggl'],
 };
-const CO = s => s.replace(/(^|-)([a-z])/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase());
+const CO = s => ({ smartrecruiters: 'SmartRecruiters', BoschGroup: 'Bosch', DeliveryHero: 'Delivery Hero' })[s]
+  || s.replace(/(^|-)([a-z])/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase());
 async function board(kind, co) {
   const u = { greenhouse: `https://boards-api.greenhouse.io/v1/boards/${co}/jobs`, lever: `https://api.lever.co/v0/postings/${co}?mode=json`,
-    ashby: `https://api.ashbyhq.com/posting-api/job-board/${co}` }[kind];
+    ashby: `https://api.ashbyhq.com/posting-api/job-board/${co}`,
+    smartrecruiters: `https://api.smartrecruiters.com/v1/companies/${co}/postings?limit=100&country=in`,
+    recruitee: `https://${co}.recruitee.com/api/offers/` }[kind];
   try {
     const d = await (await get(u)).json();
     const list = kind === 'greenhouse' ? (d.jobs || []).map(j => ({ title: j.title, link: j.absolute_url, date: iso(j.first_published || j.updated_at), loc: j.location?.name || '' }))
       : kind === 'lever' ? (Array.isArray(d) ? d : []).map(j => ({ title: j.text, link: j.hostedUrl, date: iso(j.createdAt),
         loc: [j.categories?.location, ...(j.categories?.allLocations || [])].filter(Boolean).join(', '), type: j.categories?.commitment || '', remote: j.workplaceType === 'remote' }))
+      : kind === 'smartrecruiters' ? (d.content || []).map(j => ({ title: j.name, link: `https://jobs.smartrecruiters.com/${co}/${j.id}`, date: iso(j.releasedDate),
+        loc: [j.location?.city, j.location?.region, j.location?.country === 'in' ? 'India' : j.location?.country].filter(Boolean).join(', '),
+        type: j.typeOfEmployment?.label || '', remote: !!j.location?.remote }))
+      : kind === 'recruitee' ? (d.offers || []).map(j => ({ title: j.title, link: j.careers_url, date: iso(j.published_at || j.created_at),
+        loc: j.location || [j.city, j.country].filter(Boolean).join(', '), type: j.employment_type_code || '', remote: !!j.remote }))
       : (d.jobs || []).filter(j => j.isListed !== false).map(j => ({ title: j.title, link: j.jobUrl, date: iso(j.publishedAt),
         loc: [j.location, ...(j.secondaryLocations || []).map(x => x.location)].filter(Boolean).join(', '), type: j.employmentType || '', remote: !!j.isRemote }));
     const r = list.filter(j => j.title && j.link).map(j => {
@@ -186,11 +196,74 @@ async function board(kind, co) {
 }
 const CAREER_JOBS = Object.entries(CAREERS).flatMap(([k, cos]) => cos.map(co => board(k, co)));
 
+// ---- RapidAPI sources (one key: GitHub secret RAPIDAPI_KEY) — JSearch, Techmap, Hiring Index ----
+// Zero-rupee guard: Techmap bills overage instead of blocking, so every RapidAPI source has a monthly cap kept in
+// data/quota.json (committed by the workflow), plus a stop when RapidAPI's own "requests remaining" header gets low.
+const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || process.env.JSEARCH_KEY;
+const QUOTA_OUT = 'data/quota.json';
+const CAPS = { jsearch: 180, techmap: 90, hiringindex: 180 }; // free plans: 200 req, 100 req, 200 postings a month
+const month = new Date().toISOString().slice(0, 7);
+let QUOTA = {}; try { QUOTA = JSON.parse(fs.readFileSync(QUOTA_OUT, 'utf8')); } catch (e) { /* first run */ }
+if (QUOTA.month !== month) QUOTA = { month, jsearch: 0, techmap: 0, hiringindex: 0 };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function rapid(api, host, path, units = 1, body) {
+  if ((QUOTA[api] || 0) + units > CAPS[api]) throw new Error(`monthly cap reached (${QUOTA[api]}/${CAPS[api]})`);
+  QUOTA[api] = (QUOTA[api] || 0) + units;
+  const res = await fetch(`https://${host}${path}`, { method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(30000),
+    headers: { 'X-RapidAPI-Key': RAPIDAPI_KEY, 'X-RapidAPI-Host': host, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  const hdr = res.headers.get('x-ratelimit-requests-remaining'), left = hdr == null || hdr === '' ? NaN : Number(hdr);
+  if (Number.isFinite(left) && left <= 5) QUOTA[api] = CAPS[api]; // provider says almost out: stop for the month
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 120)}`);
+  return res.json();
+}
+const inSeries = async (items, fn) => { const out = []; for (const x of items) { out.push(...await fn(x)); await sleep(1100); } return out; };
+
+// JSearch (Google for Jobs: LinkedIn, Naukri, Glassdoor, Shine…) — 6 searches a day, rotating through these roles, PAN India
+const JSEARCH_ROLES = ['fe', 'fe-staff', 'fe-principal', 'fs', 'ai', 'aisr', 'llm', 'rag', 'agent', 'rn-arch', 'fe-arch', 'lead', 'rn', 'fe-head', 'fe-mid', 'fde'];
+const jsearch = role => rapid('jsearch', 'jsearch.p.rapidapi.com',
+  `/search-v2?query=${encodeURIComponent(role.q + ' in India')}&page=1&num_pages=1&country=in&date_posted=week`)
+  .then(d => { const r = (d.data?.jobs || d.data || []).map(j => india('JSearch', { title: j.job_title, company: j.employer_name, link: j.job_apply_link || j.job_google_link,
+      date: iso(j.job_posted_at_datetime_utc || j.job_posted_at_timestamp), loc: [j.job_city, j.job_state, j.job_is_remote ? 'Remote' : ''].filter(Boolean).join(', '),
+      type: (j.job_employment_type || '').toLowerCase().replace(/_/g, ' '), salary: j.job_salary_string || money(j.job_min_salary, j.job_max_salary, j.job_salary_currency || ''),
+      tags: [j.job_publisher].filter(Boolean), role: role.id })); count('JSearch', r.length); return r; })
+  .catch(e => (console.error('JSearch fail:', role.q, e.message), []));
+
+// Techmap daily international job postings — 3 searches a day (10 posts each), newest first, India only
+const TECHMAP_Q = ['react,"react native",frontend,"front end","next.js","ui developer"',
+  '"ai engineer",llm,genai,"generative ai",rag,"ai agent",agentic,"machine learning engineer"',
+  '"staff engineer","principal engineer",architect,"tech lead","head of engineering","full stack"'];
+const techmap = q => rapid('techmap', 'daily-international-job-postings.p.rapidapi.com',
+  `/api/v2/jobs/search?countryCode=in&title=${encodeURIComponent(q)}&sort=newest&isDuplicate=false&page=1`)
+  .then(d => { const r = (d.result || []).map(j => india('Techmap', { title: j.title, company: j.company, link: j.jsonLD?.url || j.jsonLD?.sameAs,
+      date: iso(j.dateCreated), loc: [j.city, j.state].filter(Boolean).join(', '), type: [...(j.workType || []), ...(j.workPlace || [])].join(', '),
+      salary: money(j.minSalary, j.maxSalary, j.jsonLD?.salaryCurrency || ''), tags: (j.skills || []).slice(0, 8) })); count('Techmap', r.length); return r; })
+  .catch(e => (console.error('Techmap fail:', q, e.message), []));
+
+// Hiring Index (live postings from 13 ATS platforms) — free plan counts POSTINGS (200/month), so 6 a day, rotating title
+const HI_TITLES = [['senior react', 'staff frontend', 'principal frontend'], ['genai', 'ai engineer', 'llm'], ['react native', 'mobile architect'],
+  ['rag', 'ai agent', 'agentic'], ['full stack', 'frontend architect', 'next.js']];
+const doy = Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 864e5);
+const hiringindex = () => rapid('hiringindex', 'hiringindex.p.rapidapi.com', '/jobs/search', 6,
+  { job_titles: HI_TITLES[doy % HI_TITLES.length], country_codes: ['IN'], days_ago: 7, limit: 6, page: 1 })
+  .then(d => { const r = (d.jobs || []).map(j => india('Hiring Index', { title: j.title, company: j.company_name || j.handle, link: j.apply_url || j.posting_url,
+      date: iso(j.posted_at || j.first_seen_at), loc: [j.city, j.region].filter(Boolean).join(', ') || j.location_raw,
+      type: String(j.remote_flag) === 'true' ? 'Remote' : '', salary: money(j.salary?.min, j.salary?.max, j.salary?.currency || ''), tags: [] }));
+    count('Hiring Index', r.length); return r; })
+  .catch(e => (console.error('Hiring Index fail:', e.message), []));
+
+const RAPID = RAPIDAPI_KEY ? [
+  inSeries([0, 1, 2, 3, 4, 5].map(i => ROLES.find(r => r.id === JSEARCH_ROLES[(doy * 6 + i) % JSEARCH_ROLES.length])).filter(Boolean), jsearch),
+  inSeries(TECHMAP_Q, techmap),
+  hiringindex(),
+] : [];
+
 const INDIA = [
   ...(ADZUNA_APP_ID && ADZUNA_APP_KEY ? ROLES.map(adzuna) : []),
   ...(JOOBLE_KEY ? ROLES.map(jooble) : []),
+  ...RAPID,
 ];
-if (!INDIA.length) console.log('India job APIs skipped: add ADZUNA_APP_ID/ADZUNA_APP_KEY and/or JOOBLE_KEY secrets (free).');
+if (!INDIA.length) console.log('India job APIs skipped: add ADZUNA_APP_ID/ADZUNA_APP_KEY, JOOBLE_KEY and/or RAPIDAPI_KEY secrets (free).');
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const matches = t => SKILLS.filter(s => new RegExp(`\\b${esc(s)}\\b`, 'i').test(t));
@@ -225,6 +298,7 @@ function merge(file, key, fresh) {
 
   const nJobs = merge(JOBS_OUT, 'jobs', fresh);
   const nFeeds = merge(FEEDS_OUT, 'items', feedBatches.flat().filter(j => j.title && j.link));
-  console.log('Per source this run:', JSON.stringify(COUNTS));
+  fs.writeFileSync(QUOTA_OUT, JSON.stringify(QUOTA));
+  console.log('Per source this run:', JSON.stringify(COUNTS), '| RapidAPI used this month:', JSON.stringify(QUOTA));
   console.log(`Saved ${nJobs} jobs (${fresh.length} fetched this run), ${nFeeds} feed items`);
 })();
